@@ -1,4 +1,4 @@
-import { execCmd } from './probezs.js'
+import { execCmd, execCmds } from './probezs.js'
 
 async function main() {
   const t0 = performance.now()
@@ -17,10 +17,10 @@ async function main() {
 
   process.stdout.write(bold('\n--- Single command ---\n'))
 
-  const r1 = await execCmd('list')
-  check('execCmd("list") auto-adds /', r1.ok, `reply=${r1.reply}`)
+  const r1 = await execCmd('time query daytime')
+  check('execCmd("time ...") auto-adds /', r1.ok, `reply=${r1.reply}`)
   check('has uuid (length 6)', r1.uuid.length === 6)
-  check('command is /list', r1.command === '/list')
+  check('command is /time query daytime', r1.command === '/time query daytime')
   check('ms is positive', r1.ms > 0)
 
   const r2 = await execCmd('/say hello from probezs test!')
@@ -31,7 +31,7 @@ async function main() {
 
   process.stdout.write(bold('\n--- Multiple commands ---\n'))
 
-  const r3 = await execCmd(['/say first!', '/say second!', '/say third!'])
+  const r3 = await execCmds(['/say first!', '/say second!', '/say third!'])
   check('returned array for array input', Array.isArray(r3))
   if (Array.isArray(r3)) {
     check('all 3 commands executed', r3.length === 3, `got ${r3.length}`)
@@ -44,7 +44,7 @@ async function main() {
 
   process.stdout.write(bold('\n--- Chain failure ---\n'))
 
-  const r4 = await execCmd(['/say before fail', '/thiscommanddoesnotexist', '/say after fail'])
+  const r4 = await execCmds(['/say before fail', '/thiscommanddoesnotexist', '/say after fail'])
   check('returned array for array input', Array.isArray(r4))
   if (Array.isArray(r4)) {
     check('first command might be ok or fail', true, `ok=${r4[0].ok}`)
@@ -54,17 +54,21 @@ async function main() {
     }
   }
 
-  // ── Timeout (invalid server state) ────────────────────
+  // ── Unreachable socket ───────────────────────────────
 
-  process.stdout.write(bold('\n--- Timeout ---\n'))
+  process.stdout.write(bold('\n--- Unreachable socket ---\n'))
 
-  const shortTimeout = 50
+  const savedPort = process.env.E2EE_AGENT_PORT
+  process.env.E2EE_AGENT_PORT = '64999' // nothing listens here
   try {
-    await execCmd('/say should timeout', { waitMs: shortTimeout, pollIntervalMs: 10 })
-    check('short timeout: expected error', false, 'no error thrown')
+    await execCmd('/say should fail')
+    check('unreachable socket: expected error', false, 'no error thrown')
   } catch (e: unknown) {
     const msg = String(e)
-    check('short timeout throws', msg.includes('timed out'), msg)
+    check('unreachable socket throws', /refused|timeout/i.test(msg), msg.slice(0, 100))
+  } finally {
+    if (savedPort === undefined) delete process.env.E2EE_AGENT_PORT
+    else process.env.E2EE_AGENT_PORT = savedPort
   }
 
   // ── Summary ───────────────────────────────────────────

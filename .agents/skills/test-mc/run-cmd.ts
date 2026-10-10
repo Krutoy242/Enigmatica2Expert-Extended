@@ -1,5 +1,5 @@
 /**
- * @file Execute an arbitrary Minecraft command via ProbeZS RMI bridge.
+ * @file Execute an arbitrary Minecraft command via the e2ee-agent socket.
  *
  * ## Usage
  * ```bash

@@ -1,32 +1,28 @@
 /**
- * @file Execute Minecraft commands from Node via the ProbeZS RMI bridge.
+ * @file Execute Minecraft commands from Node via the e2ee-agent socket.
+ *
+ * Hard cut from the ProbeZS RMI bridge (plan
+ * docs/superpowers/plans/2026-10-08-agent-simplify-125-gson.md):
+ * one line-JSON round-trip per command, no javac/java spawn, no log
+ * polling, no sender.zs. `run-cmd.ts` and other callers are unchanged —
+ * `execCmd` keeps its signature and return shape.
  *
  * Round-trip:
- *   1. Encode `__cmd__:exec:<uuid>:<command>` into a ProbeZS-safe bracket token.
- *   2. Spawn a tiny Java RMI client that calls BracketHandler.getLocalizedName(token).
- *   3. The `reloadable.zs` mixin runs the command through a capturing command
- *      sender and replies with `OK:exec:<uuid>:<encodedOutput>` /
- *      `FAIL:exec:<uuid>:<encodedOutput>`, where `encodedOutput` is the command's
- *      own output (what it printed), newline-escaped via the %XX scheme.
- *   4. We take that reply from the RMI return value (fast path), or fall back to
- *      polling crafttweaker.log for it, then decode the output from the reply.
+ *   1. Ensure a world is loaded (log check; socket `join` from main menu).
+ *   2. Send `{"cmd":"cmd","text":"/<command>"}` to 127.0.0.1:6488.
+ *   3. The mod runs it on the server thread and returns captured output.
  */
 
-import { Buffer } from 'node:buffer'
 import { execFileSync } from 'node:child_process'
-import { closeSync, existsSync, mkdirSync, openSync, readSync, statSync, writeFileSync } from 'node:fs'
-import { delimiter, join } from 'node:path'
+import { closeSync, existsSync, openSync, readSync, statSync } from 'node:fs'
+import { join } from 'node:path'
 import process from 'node:process'
-import fg from 'fast-glob'
+import { execCmd as socketExecCmd, sendCommand } from '../../mc-tools/packages/agent/src/index.ts'
 
 // ── Config ──────────────────────────────────────────────────
 
 const CWD = process.cwd()
-const CRAFTTWEAKER_LOG = join(CWD, 'crafttweaker.log')
 const DEBUG_LOG = join(CWD, 'logs', 'debug.log')
-const CACHE_DIR = join(CWD, '~cache', 'probezs')
-const RMI_HOST = 'localhost'
-const RMI_PORT = 6489
 
 /** Read a positive-integer env override, else the fallback. */
 function envInt(name: string, fallback: number): number {
@@ -34,27 +30,20 @@ function envInt(name: string, fallback: number): number {
   return Number.isFinite(v) && v > 0 ? v : fallback
 }
 
-// The RMI java client blocks until the game returns from getLocalizedName, which
-// for a synchronous command (e.g. `ct reload`) can be the whole command runtime.
-// Keep this comfortably above the log-poll wait so the RMI call never dies first.
-// Override with E2EE_RMI_TIMEOUT_MS.
-const JAVA_EXEC_TIMEOUT_MS = envInt('E2EE_RMI_TIMEOUT_MS', 300_000)
+// Socket timeout per command. Binding timeout for slow commands like
+// `ct reload`. Override per-run with E2EE_CMD_TIMEOUT_MS.
+const DEFAULT_CMD_TIMEOUT_MS = envInt('E2EE_CMD_TIMEOUT_MS', 180_000)
 
-// How long to wait for the reply to appear in crafttweaker.log. This is the
-// binding timeout for slow commands like `ct reload` (well over the old 30s on
-// this pack). Override per-run with E2EE_CMD_TIMEOUT_MS.
-const DEFAULT_CMD_WAIT_MS = envInt('E2EE_CMD_TIMEOUT_MS', 180_000)
-
-// Max time to wait for a headless auto-join to reach "joined the game".
+// Max time to wait for a headless join to reach "joined the game".
 // Override with E2EE_JOIN_TIMEOUT_MS.
 const JOIN_WAIT_MS = envInt('E2EE_JOIN_TIMEOUT_MS', 120_000)
 
 // ── Public types ────────────────────────────────────────────
 
 export interface ExecOptions {
-  /** Max time to wait for the reply via log polling, in ms (default 180000, or $E2EE_CMD_TIMEOUT_MS). */
+  /** Socket timeout in ms (default 180000, or $E2EE_CMD_TIMEOUT_MS). */
   waitMs?        : number
-  /** Log poll interval in ms (default 100). */
+  /** Poll interval in ms for join-wait (default 500). */
   pollIntervalMs?: number
   /** Emit diagnostics to stderr. */
   debug?         : boolean
@@ -65,63 +54,45 @@ export interface CmdResult {
   command: string
   /** Short id used to correlate the reply. */
   uuid   : string
-  /** true on OK:exec, false on FAIL:exec. */
+  /** true when the mod ran the command without error. */
   ok     : boolean
-  /** Full reply line, e.g. "OK:exec:a3f8:/say Hello". */
+  /** Full reply text (same as output on the socket path). */
   reply  : string
-  /** Captured command output text (from debug.log), stripped of log prefixes. */
+  /** Captured command output text. */
   output : string
   /** Wall-clock duration in ms. */
   ms     : number
 }
 
-// ── Jar discovery (lazy: never throws at import time) ────────
+// ── Server/world readiness check (log-based, unchanged) ─────
 
-let _jar: string | null = null
-function probezsJar(): string {
-  if (_jar) return _jar
-  const [match] = fg.sync('mods/ProbeZS-*.jar', { cwd: CWD })
-  if (!match) {
-    throw new Error(`ProbeZS jar not found: no file matches "mods/ProbeZS-*.jar" under ${CWD}`)
+function fileSize(p: string): number {
+  try {
+    return statSync(p).size
   }
-  _jar = join(CWD, match)
-  return _jar
+  catch {
+    return 0
+  }
 }
 
-// ── Encoding ────────────────────────────────────────────────
-// Single pass, char by char, so order never matters and `%` is handled safely.
-// Mirror of decode() in reloadable.zs (which decodes %25 -> % LAST).
-
-const ENCODE: Record<string, string> = {
-  '%' : '%25', // must be representable; the rest are forbidden by ZenTokener
-  ' ' : '%20',
-  '\t': '%09',
-  '\r': '%0D',
-  '\n': '%0A',
-  '\\': '%5C',
-  '@' : '%40',
-  '#' : '%23',
-  '$' : '%24',
-  '§' : '%A7',
+/** Read bytes [start, end) as UTF-8. Returns '' on any error or empty range. */
+function readSlice(path: string, start: number, end: number): string {
+  if (end <= start) return ''
+  let fd: number | undefined
+  try {
+    fd = openSync(path, 'r')
+    const len = end - start
+    const buf = Buffer.alloc(len)
+    const n = readSync(fd as number, buf, 0, len, start)
+    return buf.toString('utf8', 0, n)
+  }
+  catch {
+    return ''
+  }
+  finally {
+    if (fd !== undefined) closeSync(fd)
+  }
 }
-
-function encode(s: string): string {
-  let out = ''
-  for (const ch of s) out += ENCODE[ch] ?? ch
-  return out
-}
-
-// Decode the captured command output carried back in the reply. Mirror of
-// `encode()` in reloadable.zs: only newline chars are escaped on the way back,
-// and `%25` is decoded LAST so an emitted `%` can't recombine into a spurious code.
-function decodeOutput(s: string): string {
-  return s
-    .replace(/%0D/g, '\r')
-    .replace(/%0A/g, '\n')
-    .replace(/%25/g, '%') // LAST
-}
-
-// ── Server/world readiness check ───────────────────────────
 
 /** Search for `pattern` reading from the end of the file (up to 10 MB). */
 function searchFromEnd(filePath: string, pattern: RegExp): boolean {
@@ -225,11 +196,10 @@ function isFmlLoaded(): boolean {
 }
 
 /**
- * Ensure a world is loaded and the server is ready for commands. If the game is
- * at the main menu (FML loaded, no world), trigger a headless auto-join over the
- * RMI bridge and block until the world is up — see scripts/mixin/probezs's
- * `__cmd__:join:` handler / Op.requestAutoJoin. Throws if still loading, or if
- * the auto-join does not complete in time.
+ * Ensure a world is loaded and the server is ready for commands. If the game
+ * is at the main menu (FML loaded, no world), join over the mod socket and
+ * block until `state` reports a live player. Throws if still loading, or if
+ * the join does not complete in time.
  */
 async function ensureWorldLoaded(options: ExecOptions = {}): Promise<void> {
   if (isWorldLoaded()) return
@@ -241,30 +211,28 @@ async function ensureWorldLoaded(options: ExecOptions = {}): Promise<void> {
     )
   }
 
-  // At the main menu with no world — auto-join the launch-time marker world.
-  await ensureAutoJoined(options)
+  // At the main menu with no world — join the launch-time world over socket.
+  await ensureJoined(options)
 }
 
-/** Fire a headless auto-join and wait for "joined the game". */
-async function ensureAutoJoined(options: ExecOptions = {}): Promise<void> {
-  const { debug = false } = options
-  const uuid = shortUuid()
-  const expr = encode(`__cmd__:join:${uuid}`)
-  try {
-    const reply = rmiLookup(expr)
-    if (debug) console.error(`[probezs] join -> ${reply || '(empty)'}`)
-  }
-  catch (e) {
-    // Bridge not reachable yet — surface as a normal "still loading" style error.
-    throw new Error(`Auto-join request failed (RMI not ready?): ${(e as Error).message}`)
-  }
+/** Join the target world via socket and wait for a live player state. */
+async function ensureJoined(options: ExecOptions = {}): Promise<void> {
+  const { debug = false, pollIntervalMs = 500 } = options
+  const world = process.env.E2EE_FORCE_WORLD || 'TEST_EMPTY'
+  const join = await sendCommand({ cmd: 'join', world }, { timeoutMs: 30_000 })
+  if (debug) console.error(`[probezs] join ${world} -> ${JSON.stringify(join).slice(0, 120)}`)
+  if (!join?.ok) throw new Error(`Socket join ${world} refused: ${JSON.stringify(join).slice(0, 200)}`)
 
   const deadline = Date.now() + JOIN_WAIT_MS
   while (Date.now() < deadline) {
-    if (isWorldLoaded()) return
-    await sleep(500)
+    try {
+      const st: any = await sendCommand({ cmd: 'state' }, { timeoutMs: 5000 })
+      if (st?.ok) return
+    }
+    catch { /* keep waiting */ }
+    await sleep(pollIntervalMs)
   }
-  throw new Error(`Auto-join did not reach a loaded world within ${JOIN_WAIT_MS}ms (check logs/debug.log for a missing-registry confirmation screen)`)
+  throw new Error(`Join ${world} did not reach a live player within ${JOIN_WAIT_MS}ms`)
 }
 
 // ── Process check ───────────────────────────────────────────
@@ -287,190 +255,11 @@ function isMinecraftRunning(): boolean {
   }
 }
 
-// ── Java / RMI ──────────────────────────────────────────────
-
-const JAVA_SOURCE = `
-import java.rmi.registry.LocateRegistry;
-import youyihj.probezs.api.BracketHandlerService;
-public class R {
-  public static void main(String[] a) throws Exception {
-    BracketHandlerService s = (BracketHandlerService)
-      LocateRegistry.getRegistry("${RMI_HOST}", ${RMI_PORT}).lookup("BracketHandler");
-    for (String e : a) System.out.println(s.getLocalizedName(e));
-  }
-}
-`
-
-let _compiled = false
-function ensureCompiled(): void {
-  if (_compiled) return
-  const jar = probezsJar()
-  const classFile = join(CACHE_DIR, 'R.class')
-  if (!existsSync(classFile)) {
-    mkdirSync(CACHE_DIR, { recursive: true })
-    const javaFile = join(CACHE_DIR, 'R.java')
-    writeFileSync(javaFile, JAVA_SOURCE)
-    try {
-      execFileSync('javac', ['-cp', jar, '-d', CACHE_DIR, javaFile], { stdio: 'pipe' })
-    }
-    catch (e) {
-      throw wrapExecError('javac', e)
-    }
-  }
-  _compiled = true
-}
-
-/** Triggers the bracket handler; returns whatever ZS sent back (one trimmed line). */
-function rmiLookup(expr: string): string {
-  ensureCompiled()
-  const classpath = [CACHE_DIR, probezsJar()].join(delimiter)
-  try {
-    return execFileSync('java', ['-cp', classpath, 'R', expr], {
-      stdio  : 'pipe',
-      timeout: JAVA_EXEC_TIMEOUT_MS,
-    }).toString().trim()
-  }
-  catch (e) {
-    throw wrapExecError('java RMI lookup', e)
-  }
-}
-
-function wrapExecError(what: string, e: unknown): Error {
-  const err = e as { stderr?: Buffer | string, message?: string } | null
-  let detail = err?.stderr?.toString().trim() || err?.message || String(e)
-  if (detail.includes('Connection refused')) {
-    detail = `ProbeZS RMI server is not listening on ${RMI_HOST}:${RMI_PORT}.\n`
-             + `Diagnosis: ${diagnoseRmiFailure()}\n\n${
-               detail}`
-  }
-  return new Error(`${what} failed: ${detail}`)
-}
-
-function diagnoseRmiFailure(): string {
-  const logPath = join(CWD, 'logs', 'debug.log')
-  const size = fileSize(logPath)
-  if (size === 0) return 'logs/debug.log is empty or missing.'
-
-  const start = Math.max(0, size - 100_000)
-  const logContent = readSlice(logPath, start, size)
-
-  const crashIdx = logContent.lastIndexOf('---- Minecraft Crash Report ----')
-  if (crashIdx !== -1) {
-    const lines = logContent.slice(crashIdx).split('\n').map(l => l.trim())
-    const descIdx = lines.findIndex(l => l.startsWith('Description:'))
-    const desc = descIdx !== -1 ? lines[descIdx] : 'Description: Unknown'
-
-    let ex = ''
-    let causedBy = ''
-    if (descIdx !== -1) {
-      for (let i = descIdx + 1; i < lines.length; i++) {
-        if (!ex && lines[i] && (lines[i].includes('Exception') || lines[i].includes('Error'))) {
-          ex = lines[i]
-        }
-        if (lines[i].startsWith('Caused by:')) {
-          causedBy = lines[i]
-          break
-        }
-      }
-    }
-
-    let msg = `Minecraft crashed!\n  ${desc}`
-    if (ex) msg += `\n  ${ex}`
-    if (causedBy) msg += `\n  ${causedBy}`
-    return msg
-  }
-
-  const rmiIdx = logContent.lastIndexOf('java.rmi.server.ExportException')
-  if (rmiIdx !== -1) {
-    const rmiLine = logContent.slice(rmiIdx).split('\n')[0].trim()
-    return `ProbeZS RMI failed to start: ${rmiLine}`
-  }
-
-  return 'No clear crash or bind error found in the last 100KB of logs/debug.log.'
-}
-
-// ── Log helpers ─────────────────────────────────────────────
-
-function fileSize(p: string): number {
-  try {
-    return statSync(p).size
-  }
-  catch {
-    return 0
-  }
-}
-
-/** Read bytes [start, end) as UTF-8. Returns '' on any error or empty range. */
-function readSlice(path: string, start: number, end: number): string {
-  if (end <= start) return ''
-  let fd: number | undefined
-  try {
-    fd = openSync(path, 'r')
-    const len = end - start
-    const buf = Buffer.alloc(len)
-    const n = readSync(fd, buf, 0, len, start)
-    return buf.toString('utf8', 0, n)
-  }
-  catch {
-    return ''
-  }
-  finally {
-    if (fd !== undefined) closeSync(fd)
-  }
-}
-
-function findReply(text: string, uuid: string): { ok: boolean, reply: string, output: string } | null {
-  for (const [ok, tag] of [[true, `OK:exec:${uuid}:`], [false, `FAIL:exec:${uuid}:`]] as const) {
-    const idx = text.indexOf(tag)
-    if (idx < 0) continue
-    const reply = lineAt(text, idx)
-    return { ok, reply, output: decodeOutput(reply.slice(tag.length)) }
-  }
-  return null
-}
-
-function lineAt(text: string, idx: number): string {
-  const nl = text.indexOf('\n', idx)
-  return (nl >= 0 ? text.slice(idx, nl) : text.slice(idx)).trim()
-}
-
-/** Poll only the bytes appended after `since`, growing the read window each tick. */
-async function waitForLogResult(
-  uuid: string,
-  since: number,
-  timeoutMs: number,
-  pollIntervalMs: number
-): Promise<{ ok: boolean, reply: string, output: string }> {
-  const deadline = Date.now() + timeoutMs
-  let from = since
-  let acc = ''
-  while (Date.now() < deadline) {
-    const size = fileSize(CRAFTTWEAKER_LOG)
-    if (size < from) {
-      // Log was rotated/truncated; rescan from the top.
-      from = 0
-      acc = ''
-    }
-    if (size > from) {
-      acc += readSlice(CRAFTTWEAKER_LOG, from, size)
-      from = size
-      const hit = findReply(acc, uuid)
-      if (hit) return hit
-    }
-    await sleep(pollIntervalMs)
-  }
-  throw new Error(`Command timed out after ${timeoutMs}ms (uuid=${uuid})`)
-}
-
-// ── RMI availability ─────────────────────────────────────────
-// World auto-join now happens at boot via a launch-time marker file read by
-// a GUI-init mixin (see mc-tools/packages/reducer/src/launcher/prism.ts's
-// writeAutoJoinMarker and scripts/mixin/probezs/shared.zs's
-// Op.tryAutoJoinWorld) — no RMI round-trip needed for that anymore.
-// waitForRmi remains a generic "is the bridge up yet" helper.
+// ── Socket availability ─────────────────────────────────────
+// Kept under the old name so existing callers keep working.
 
 export interface WaitForRmiOptions {
-  /** Max time to wait for RMI to become reachable, in ms (default 120_000). */
+  /** Max time to wait for the socket to answer, in ms (default 120_000). */
   rmiWaitMs?     : number
   /** Poll interval in ms (default 250). */
   pollIntervalMs?: number
@@ -479,28 +268,29 @@ export interface WaitForRmiOptions {
 }
 
 /**
- * Wait until the ProbeZS RMI bridge is reachable (Minecraft loaded, at main
+ * Wait until the e2ee-agent socket answers ping (Minecraft loaded, at main
  * menu — NOT waiting for a world to be loaded). Throws on timeout.
  */
 export async function waitForRmi(options: WaitForRmiOptions = {}): Promise<void> {
   if (!isMinecraftRunning()) {
-    throw new Error(`Minecraft instance is not running. Start the game first.\nDiagnosis: ${diagnoseRmiFailure()}`)
+    throw new Error('Minecraft instance is not running. Start the game first.')
   }
   const { rmiWaitMs = 120_000, pollIntervalMs = 250, debug = false } = options
   const deadline = Date.now() + rmiWaitMs
   while (Date.now() < deadline) {
     try {
-      // Any bracket expression that doesn't NPE will do — we just test connectivity.
-      rmiLookup('<__probe__:ping>')
-      if (debug) console.error('[probezs] RMI reachable')
-      return
+      const r: any = await sendCommand({ cmd: 'ping' }, { timeoutMs: 3000 })
+      if (r?.ok) {
+        if (debug) console.error('[probezs] socket reachable')
+        return
+      }
     }
     catch {
-      if (debug) console.error('[probezs] waiting for RMI...')
-      await sleep(pollIntervalMs)
+      if (debug) console.error('[probezs] waiting for socket...')
     }
+    await sleep(pollIntervalMs)
   }
-  throw new Error(`RMI bridge did not become reachable within ${rmiWaitMs}ms`)
+  throw new Error(`e2ee-agent socket did not answer within ${rmiWaitMs}ms`)
 }
 
 // ── Public API ──────────────────────────────────────────────
@@ -508,32 +298,13 @@ export async function waitForRmi(options: WaitForRmiOptions = {}): Promise<void>
 /** Run a single Minecraft command and resolve with its result. */
 export async function execCmd(cmd: string, options: ExecOptions = {}): Promise<CmdResult> {
   if (!isMinecraftRunning()) {
-    throw new Error(`Minecraft instance is not running. Start the game first.\nDiagnosis: ${diagnoseRmiFailure()}`)
+    throw new Error('Minecraft instance is not running. Start the game first.')
   }
 
   await ensureWorldLoaded(options)
 
-  const command = cmd.startsWith('/') ? cmd : `/${cmd}`
-  if (command.trim() === '/') throw new Error('Empty command')
-
-  const uuid = shortUuid()
-  const expr = encode(`__cmd__:exec:${uuid}:${command}`)
-  const { waitMs = DEFAULT_CMD_WAIT_MS, pollIntervalMs = 100, debug = false } = options
-
-  const since = fileSize(CRAFTTWEAKER_LOG)
-  const t0 = performance.now()
-
-  const rmiReply = rmiLookup(expr)
-  if (debug) console.error(`[probezs] rmi -> ${rmiReply || '(empty)'}`)
-
-  // Fast path: the RMI call returned the reply directly.
-  const fast = findReply(rmiReply, uuid)
-  if (debug && !fast) console.error('[probezs] no reply over RMI, falling back to log polling')
-
-  // The reply carries the captured command output (sender-side capture).
-  const hit = fast ?? await waitForLogResult(uuid, since, waitMs, pollIntervalMs)
-
-  return { command, uuid, ok: hit.ok, reply: hit.reply, output: hit.output, ms: performance.now() - t0 }
+  const { waitMs = DEFAULT_CMD_TIMEOUT_MS } = options
+  return socketExecCmd(cmd, { timeoutMs: waitMs })
 }
 
 /** Run commands in order, stopping at the first failure. Returns results so far. */
@@ -549,10 +320,6 @@ export async function execCmds(cmds: string[], options: ExecOptions = {}): Promi
 
 // ── Misc ────────────────────────────────────────────────────
 
-function shortUuid(): string {
-  return Math.random().toString(16).slice(2, 8)
-}
-
-async function sleep(ms: number): Promise<void> {
-  return new Promise(r => setTimeout(r, ms))
+function sleep(ms: number): Promise<void> {
+  return new Promise((r) => setTimeout(r, ms))
 }

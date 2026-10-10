@@ -42,7 +42,13 @@ entries* confirmation screen — the game never enters the world. Point
 `E2EE_FORCE_WORLD` at a save created with that reduced set instead, or add
 `-Dfml.queryResult=confirm` to `config/relauncher.json` → `args` to auto-answer
 it — that answer **deletes** the missing entries from the save, so only aim it at
-a throwaway copy.
+a throwaway copy. Revert the flag right after the first stripped boot —
+leaving it on silently strips every later world too. Note: the relauncher
+rewrites `=` as `\u003d` in that file; match the escaped form when editing.
+
+Scalar ("Your pack may crash without these mods — press any key") blocks
+every boot while Scalar ships `.disabled`: set `B:DISABLE_PATCH_MOD_CHECK=true`
+in `config/forge_early.cfg`. Permanent and safe.
 
 ## Restart (blocking form)
 ```sh
