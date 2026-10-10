@@ -50,6 +50,20 @@ scripts.process.melt(<rats:block_of_cheese>, <liquid:cheese> * 1000);
 scripts.process.melt(<ore:foodCheese>, <liquid:cheese> * 250);
 mods.tconstruct.Casting.addBasinRecipe(<rats:block_of_cheese>, null, <liquid:cheese>, 1000);
 
+// Titanium-Iridium Alloy (equal parts)
+mods.tconstruct.Alloy.addRecipe(<liquid:titanium_iridium_alloy> * 288, [<liquid:titanium> * 144, <liquid:iridium> * 144]);
+scripts.process.melt(<advancedrocketry:productnugget:1>, <liquid:titanium_iridium_alloy> * 16);
+scripts.process.melt(<advancedrocketry:productingot:1>, <liquid:titanium_iridium_alloy> * 144);
+scripts.process.melt(<advancedrocketry:metal0:1>, <liquid:titanium_iridium_alloy> * 1296);
+mods.tconstruct.Casting.addTableRecipe(<advancedrocketry:productnugget:1>, <tconstruct:cast_custom:1>, <liquid:titanium_iridium_alloy>, 16);
+mods.tconstruct.Casting.addTableRecipe(<advancedrocketry:productingot:1>, <tconstruct:cast_custom>, <liquid:titanium_iridium_alloy>, 144);
+mods.tconstruct.Casting.addBasinRecipe(<advancedrocketry:metal0:1>, null, <liquid:titanium_iridium_alloy>, 1296);
+
+// Molten Quantum
+mods.tconstruct.Alloy.addRecipe(<liquid:quantum> * 432, [<liquid:energetic_metal> * 144, <liquid:fluxed_electrum> * 144, <liquid:titanium_iridium_alloy> * 144]);
+scripts.process.melt(<requious:quantron:*>, <liquid:quantum> * 144);
+mods.tconstruct.Casting.addTableRecipe(<requious:quantron>, <tconstruct:cast_custom:2>, <liquid:quantum>, 144);
+
 // Sunshine from Sun conglomerate
 mods.mechanics.addTubeRecipe([<contenttweaker:conglomerate_of_sun>], <liquid:liquid_sunshine> * 1000);
 

@@ -215,7 +215,7 @@ static list as IItemStack[][string] = {
     <extrautils2:chickenring:1>,
     <ic2:jetpack_electric>,
     <ic2:jetpack:27>,
-    <ic2:quantum_chestplate:26>,
+    <conarm:chest_core>.withTag({ Material: 'quantum' }),
     <mekanism:armoredjetpack>,
     <mekanism:jetpack>,
     <minecraft:potion>.withTag({ Potion: 'potioncore:flight' }),

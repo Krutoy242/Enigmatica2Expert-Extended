@@ -361,7 +361,14 @@ function trimBudget(item as IItemStack, isArmor as bool) as IItemStack {
   val root = (item as ItemStack).tagCompound;
   if (isNull(root)) return item;
   val used = TagUtil.getBaseModifiersUsed(root);
-  return scripts.equipment.utils_tcon.setLevelingBonus(item, isArmor, max(1, used), used);
+  // The trim rebuild re-spends one slot the UsedModifiers counter never saw,
+  // so trimming to exactly `used` leaves zero-base-free materials (quantum,
+  // base 0) one short and rebuild throws "Not enough Modifiers". Grant that
+  // one back only when the genuine base budget is empty; every other piece
+  // keeps byte-exact behaviour. (base = Stats.Free + used - LEVEL_HEADROOM.)
+  val statsFree = root.getCompoundTag('Stats').getInteger('FreeModifiers');
+  val extra = statsFree + used - LEVEL_HEADROOM <= 0 ? 1 : 0;
+  return scripts.equipment.utils_tcon.setLevelingBonus(item, isArmor, max(1, used + extra), used + extra);
 }
 
 // -------------------------------

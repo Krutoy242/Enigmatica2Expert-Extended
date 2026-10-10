@@ -220,11 +220,6 @@ remakeEx(<ic2:nano_chestplate:26>, [[<ic2:crafting:15>, <conarm:chest_core>.with
 remakeEx(<ic2:nano_leggings:26>, [[<ic2:crafting:15>, anyCrystal, <ic2:crafting:15>], [<ic2:crafting:15>, <conarm:leggings_core>.withTag({ Material: 'energetic_metal' }), <ic2:crafting:15>], [<ic2:crafting:15>, null, <ic2:crafting:15>]]);
 remakeEx(<ic2:nano_boots:26>, [[<ic2:crafting:15>, anyCrystal, <ic2:crafting:15>], [<ic2:crafting:15>, <conarm:boots_core>.withTag({ Material: 'energetic_metal' }), <ic2:crafting:15>], [null, null, null]]);
 
-remakeEx(<ic2:quantum_boots:26>, [[null, null, null], [<ic2:crafting:4>, <redstonearsenal:armor.boots_flux>.anyDamage(), <ic2:crafting:4>], [<ic2:rubber_boots>, <ore:lapotronCrystal>, <ic2:rubber_boots>]]);
-remakeEx(<ic2:quantum_leggings:26>, [[<ic2:crafting:3>, <ore:lapotronCrystal>, <ic2:crafting:3>], [<ic2:crafting:4>, <redstonearsenal:armor.legs_flux>.anyDamage(), <ic2:crafting:4>], [null, <ore:lapotronCrystal>, null]]);
-remakeEx(<ic2:quantum_chestplate:26>, [[<ic2:crafting:3>, <ore:lapotronCrystal>, <ic2:crafting:3>], [<ic2:crafting:4>, <redstonearsenal:armor.plate_flux>.anyDamage(), <ic2:crafting:4>], [<ic2:crafting:3>, <ic2:jetpack_electric>.anyDamage(), <ic2:crafting:3>]]);
-remakeEx(<ic2:quantum_helmet:26>, [[<ic2:crafting:3>, null, <ic2:crafting:3>], [<ic2:crafting:4>, <redstonearsenal:armor.helmet_flux>.anyDamage(), <ic2:crafting:4>], [null, <ore:lapotronCrystal>, null]]);
-
 // *======= Draconic Armor =======*
 
 recipes.remove(<draconicevolution:wyvern_helm>);
@@ -236,7 +231,7 @@ recipes.remove(<draconicevolution:wyvern_chest>);
 mods.extendedcrafting.CombinationCrafting.addRecipe(<draconicevolution:wyvern_helm>,
   1000000000, 1000000, <draconicevolution:wyvern_energy_core>, [
     <draconicevolution:draconium_block:1>,
-    <ic2:quantum_helmet>.anyDamage(),
+    <conarm:helmet_core>.withTag({ Material: 'quantum' }),
     <draconicevolution:draconium_block:1>,
     <draconicevolution:draconium_block:1>,
     <twilightforest:yeti_helmet>.anyDamage(),
@@ -251,7 +246,7 @@ mods.extendedcrafting.CombinationCrafting.addRecipe(<draconicevolution:wyvern_he
 mods.extendedcrafting.CombinationCrafting.addRecipe(<draconicevolution:wyvern_chest>,
   1000000000, 1000000, <draconicevolution:wyvern_energy_core>, [
     <draconicevolution:draconium_block:1>,
-    <ic2:quantum_chestplate>.anyDamage(),
+    <conarm:chest_core>.withTag({ Material: 'quantum' }),
     <draconicevolution:draconium_block:1>,
     <draconicevolution:draconium_block:1>,
     <twilightforest:yeti_chestplate>.anyDamage(),
@@ -266,7 +261,7 @@ mods.extendedcrafting.CombinationCrafting.addRecipe(<draconicevolution:wyvern_ch
 mods.extendedcrafting.CombinationCrafting.addRecipe(<draconicevolution:wyvern_legs>,
   1000000000, 1000000, <draconicevolution:wyvern_energy_core>, [
     <draconicevolution:draconium_block:1>,
-    <ic2:quantum_leggings>.anyDamage(),
+    <conarm:leggings_core>.withTag({ Material: 'quantum' }),
     <draconicevolution:draconium_block:1>,
     <draconicevolution:draconium_block:1>,
     <twilightforest:yeti_leggings>.anyDamage(),
@@ -281,7 +276,7 @@ mods.extendedcrafting.CombinationCrafting.addRecipe(<draconicevolution:wyvern_le
 mods.extendedcrafting.CombinationCrafting.addRecipe(<draconicevolution:wyvern_boots>,
   1000000000, 1000000, <draconicevolution:wyvern_energy_core>, [
     <draconicevolution:draconium_block:1>,
-    <ic2:quantum_boots>.anyDamage(),
+    <conarm:boots_core>.withTag({ Material: 'quantum' }),
     <draconicevolution:draconium_block:1>,
     <draconicevolution:draconium_block:1>,
     <twilightforest:yeti_boots>.anyDamage(),

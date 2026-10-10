@@ -35,6 +35,8 @@ fluid.mithrillium=熔融秘银
 fluid.adaminite=熔融精金
 fluid.mithminite=熔融秘金
 fluid.glitch=熔融故障灌注
+fluid.titanium_iridium_alloy=熔融钛铱合金
+fluid.quantum=熔融量子
 
 #Enchanted Steam
 item.contenttweaker.naquadah_resevoir_grade_1.name=星辉催化剂
@@ -319,6 +321,13 @@ e2ee.tconstruct.trait.glitch_drop.name=故障合成器
 e2ee.tconstruct.trait.glitch_drop.description=击杀有时会掉落原始物质。\n§o需要全套。
 e2ee.tconstruct.trait.glitch_power.name=故障之力
 e2ee.tconstruct.trait.glitch_power.description=击杀时永久增加攻击伤害。\n§o+2伤害 (6%概率), 最高+18。
+e2ee.tconstruct.material.quantum.name=量子
+e2ee.tconstruct.trait.quantum_power_armor.name=量子之力
+e2ee.tconstruct.trait.quantum_power_armor.description=☀ 头盔：补充空气、自动进食、移除中毒/凋零/辐射、有电时保持夜视。\n⚑ 胸甲：RF喷气背包（悬停、前进推力、高度上限），火焰免疫，伤害吸收→RF。\n✔ 护腿：加速冲刺（水中亦可），跳跃辅助，消耗RF。\n⚡ 靴子：超级跳跃，免疫摔落伤害（~10格免费，之后消耗RF）。
+e2ee.tconstruct.trait.quantum_power.name=量子之力
+e2ee.tconstruct.trait.quantum_power.description=⚃ 连续挖掘同个方块：每次+2挖掘速度。\n⚔ 连续攻击同个目标：每次+2伤害，可叠加。
+modifier.quantum_power_armor.name=量子之力
+modifier.quantum_power.name=量子之力
 e2ee.tconstruct.trait.faraday.name=法拉第
 e2ee.tconstruct.trait.faraday.description=防止因沉浸工程线缆造成的电击伤害。
 e2ee.tconstruct.trait.vaporizer.name=汽化器
