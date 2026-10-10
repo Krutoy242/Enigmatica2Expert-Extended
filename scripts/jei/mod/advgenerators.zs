@@ -110,12 +110,20 @@ function bl(id) {
 }
 const B = (block, amount) => `<${bl(block)}>${Number.parseFloat(amount) > 1 ? ` * ${amount}` : ''}`
 const H = h => Math.round(h)
-return _(cfg
+// NaN keys (missing heat or amount) sort last, like the previous lodash sortBy
+const heatSort = o => Number.parseInt(o[7]) * 1000 + Number.parseInt(o[4])
+const byHeat = (a, b) => {
+  const x = heatSort(a)
+  const y = heatSort(b)
+  if (Number.isNaN(x)) return Number.isNaN(y) ? 0 : 1
+  return Number.isNaN(y) ? -1 : x - y
+}
+return cfg
   .map(g => g.match(
     /fluid:(\w+) (\d+) mB(?: \+ (\d+) HU)? =>(?: fluid:(\w+) (\d+) ?mB)?(?: [BI]:(\w+(?::\w+)?(?:@\d+)?) (\d+\.\d+))?(?: \+ (\d+) HU)?(?:\s*\/\/\s*alt\s*-\s*(\S+))?/
   )?.slice(1))
-  .filter(m => m))
-  .sortBy(o => Number.parseInt(o[7]) * 1000 + Number.parseInt(o[4])).value()
+  .filter(m => m)
+  .sort(byHeat)
   .map(([
     fluid_in,
     fluid_in_amount,

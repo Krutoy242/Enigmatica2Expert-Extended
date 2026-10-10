@@ -62,14 +62,12 @@ interact(<fluid:petrotheum>, null, <minecraft:stonebrick:*>, <minecraft:gravel>)
 interact(<fluid:petrotheum>, null, <minecraft:mossy_cobblestone:*>, <minecraft:gravel>);
 
 /* Inject_js(
-_(loadJson("config/exnihilocreatio/WitchWaterWorldRegistry.json"))
-.map((t,liquid)=>Object.entries(t).map(([block,weight])=>
+Object.entries(loadJson("config/exnihilocreatio/WitchWaterWorldRegistry.json"))
+.flatMap(([liquid, t]) => Object.entries(t).map(([block, weight])=>
   `interact(<fluid:witchwater>, `+
   `<fluid:${liquid}>, null, <${block.replace(':-1','')}>`+
   `${weight<=1?'':' * '+Math.min(64,parseInt(weight))});`
 ))
-.flatten()
-.value()
 ) */
 interact(<fluid:witchwater>, <fluid:lava>, null, <minecraft:cobblestone>);
 interact(<fluid:witchwater>, <fluid:lava>, null, <minecraft:stone:5>);

@@ -20,20 +20,20 @@
  * Do NOT remove an import/helper just because it looks unused in this file —
  * grep `scripts/**\/*.zs` for `Inject_js` first. The two eslint disables below
  * exist for exactly this reason.
+ *
+ * Prefer native JS inside blocks. `dev/lib/collection.ts` holds the few
+ * array helpers blocks would otherwise hand-roll (`uniqBy`, `groupBy`,
+ * `countBy`, `chunk`) — add to it only when a block really needs one.
  */
 
 /* eslint-disable unused-imports/no-unused-vars */
 /* eslint-disable unused-imports/no-unused-imports */
 
-import type { Element } from 'xml-js'
-
 import { consola } from 'consola'
-import humanizeString from 'humanize-string'
-import _ from 'lodash'
 import { getBorderCharacters, table } from 'table'
 import { globSync } from 'tinyglobby'
-import { js2xml, xml2js } from 'xml-js'
 
+import { chunk, countBy, groupBy, uniqBy } from '../lib/collection.js'
 import { getExtra } from '../lib/jaopca.js'
 import {
   countBaseOutput,
@@ -55,9 +55,7 @@ import {
   isJEIBlacklisted,
   isODExist,
   isPurged,
-  prefferedModSort,
   smelt,
-  smeltOre,
 } from '../lib/tellme.js'
 import {
   closest,
@@ -74,22 +72,6 @@ import {
 =            Eval-context helpers              =
 = (used by injected blocks, see EVAL CONTRACT) =
 ============================================= */
-
-function saveObjAsJson(obj: any, filename: string) {
-  saveText(JSON.stringify(obj, null, 2), filename)
-}
-
-function xml_to_js(xmlString: string): Element {
-  return xml2js(xmlString, { compact: false }) as Element
-}
-
-function reverseStr(s: string) {
-  return [...s].reverse().join('')
-}
-
-function reverseNaturalSort(a: string, b: string) {
-  return naturalSort(reverseStr(a), reverseStr(b))
-}
 
 function itemize(id: string, meta: string) {
   return id + (meta && meta !== '0' ? `:${meta}` : '')

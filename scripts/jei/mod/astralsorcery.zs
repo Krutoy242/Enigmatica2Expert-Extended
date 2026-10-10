@@ -78,7 +78,7 @@ val mineralisList = [
   .map(o=>((a,b)=>[a, parseInt(b)])(...o.split(';')))
   .filter(([od])=>isODExist(od))
   .sort(([,a],[,b])=>b-a)
-  let max = _.max(list.map(([,a])=>a))
+  let max = Math.max(...list.map(([,a])=>a))
   return list.map(([od,w])=>`  ${
     $('ore', od.replace('oreCertusQuartz', 'oreChargedCertusQuartz'), 0, Math.max(1,(w/max*64)|0), null, '.firstItem')
   },`)

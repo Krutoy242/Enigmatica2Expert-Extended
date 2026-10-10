@@ -19,7 +19,7 @@ var previevRitual as IItemStack = <littletiles:multitiles>.withTag({ tiles: [{
 }, {
   bBox: [0, 1, 0, 1, 2, 1] as int[], tile: { block: 'minecraft:coal_block' },
 }], min: [0, 0, 0] as int[], size: [1, 2, 1] as int[], grid: 1, count: 2,
-  display: { LocName: 'ritual.bloodmagic.imperfect.zombie' } });
+display: { LocName: 'ritual.bloodmagic.imperfect.zombie' } });
 scripts.jei.crafting_hints.fill(
   null,
   <liquid:lifeessence>,
@@ -32,7 +32,7 @@ previevRitual = <littletiles:multitiles>.withTag({ tiles: [{
 }, {
   bBox: [1, 0, 1, 2, 1, 2] as int[], tile: { block: 'bloodmagic:ritual_stone' },
 }], min: [0, 0, 0] as int[], size: [3, 1, 3] as int[], grid: 1, count: 5,
-  display: { LocName: 'ritual.bloodmagic.lavaRitual' } });
+display: { LocName: 'ritual.bloodmagic.lavaRitual' } });
 <assembly:crafting_hints>.addJEIRecipe(mods.requious.AssemblyRecipe.create(function (c) {
   c.addFluidOutput('fluid_out', <fluid:pyrotheum> * 1000);
 })
@@ -432,7 +432,7 @@ function magicAlloy(output as IItemStack, map as string, ingrs as IIngredient[st
 }
 
 /* Inject_js(
-flatTable(_.uniqBy([
+flatTable(uniqBy([
   ...loadJson('exports/recipes/nuclearcraft_alloy_furnace.json').recipes,
   ...loadJson('exports/recipes/AlloySmelter.json').recipes,
 ]

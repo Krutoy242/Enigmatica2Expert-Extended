@@ -389,7 +389,7 @@ function regrind(input as IItemStack, output as IItemStack, isOre as bool = fals
 /* Inject_js(
 ['ore', 'ingot']
 .map((input, i) =>
-	_.uniqBy(
+	uniqBy(
 		getOreBases_byKinds([input, 'dust'])
 			.map(base => [
 				`regrind(${getByOredict_first(input + base).commandString}`,
@@ -402,7 +402,7 @@ function regrind(input as IItemStack, output as IItemStack, isOre as bool = fals
 					: ''
 				)});`,
 			])
-		, '0')
+		, ([r]) => r)
 		.sort(([a], [b]) => naturalSort(a, b))
 ).flat()
 ) */
