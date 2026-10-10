@@ -52,6 +52,8 @@ mods/ProbeZS-*
 mods/Caliper-*
 mods/infinityeditor-*
 mods/*packcompanion-*
+# Developer-only: owner's pathfinding mod, never ships (needs loliasm remapper off locally)
+mods/baritone-*
 /shaderpacks
 ComplementaryUnbound_*
 BSL_*
