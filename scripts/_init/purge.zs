@@ -414,6 +414,12 @@ Purge(<deepmoblearning:glitch_infused_leggings>).aspects();
 Purge(<deepmoblearning:glitch_infused_boots>).aspects();
 Purge(<deepmoblearning:glitch_infused_sword>).aspects();
 
+// Quantum armor (replaced with ConArm quantum material)
+Purge(<ic2:quantum_helmet>).aspects();
+Purge(<ic2:quantum_chestplate>).aspects();
+Purge(<ic2:quantum_leggings>).aspects();
+Purge(<ic2:quantum_boots>).aspects();
+
 // Connector Upgrade Kit causing dupes and dissapearing of main hand when used from offhand
 Purge(<xnet:connector_upgrade>);
 

@@ -35,6 +35,8 @@ fluid.mithrillium=Растворимый Митриллиум
 fluid.adaminite=Расплавленный Адаминит
 fluid.mithminite=Растворенный Митминит
 fluid.glitch=Расплавленная Глюк-инфузия
+fluid.titanium_iridium_alloy=Расплавленный Титано-иридиевый сплав
+fluid.quantum=Расплавленный Квантум
 
 #Enchanted Steam
 item.contenttweaker.naquadah_resevoir_grade_1.name=Астральный катализатор Резервуар 
@@ -319,6 +321,13 @@ e2ee.tconstruct.trait.glitch_drop.name=Глюк-синтезатор
 e2ee.tconstruct.trait.glitch_drop.description=Убийства иногда выбивают первозданную материю.\n§oТребуется полный сет.
 e2ee.tconstruct.trait.glitch_power.name=Глюк-сила
 e2ee.tconstruct.trait.glitch_power.description=Увеличивает урон при убийствах.\n§o+2 урона (6% шанс), макс. +18.
+e2ee.tconstruct.material.quantum.name=Квантум
+e2ee.tconstruct.trait.quantum_power_armor.name=Квантовая сила
+e2ee.tconstruct.trait.quantum_power_armor.description=☀ Шлем: пополнение воздуха, автокормление, снятие отравления/визера/радиации, ночное зрение.\n⚑ Нагрудник: RF-ранец (зависание, тяга, предел высоты), иммунитет к огню, поглощение урона→RF.\n✔ Поножи: ускоренный бег (и под водой), помощь в прыжке, расход RF.\n⚡ Ботинки: суперпрыжок, защита от падения (~10 блоков бесплатно, затем RF).
+e2ee.tconstruct.trait.quantum_power.name=Квантовая сила
+e2ee.tconstruct.trait.quantum_power.description=⚃ Последовательная копка одного блока: +2 к скорости.\n⚔ Последовательные удары по одной цели: +2 урона за удар, накапливается.
+modifier.quantum_power_armor.name=Квантовая сила
+modifier.quantum_power.name=Квантовая сила
 e2ee.tconstruct.trait.faraday.name=Фарадей
 e2ee.tconstruct.trait.faraday.description=Предотвращает урон от удара током от проводов.
 e2ee.tconstruct.trait.vaporizer.name=Испаритель

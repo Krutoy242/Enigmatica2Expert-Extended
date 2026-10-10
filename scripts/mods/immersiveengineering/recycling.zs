@@ -127,10 +127,6 @@ add(<ic2:nano_helmet:*>, { <advancedrocketry:misc:1>: 4.0, <minecraft:iron_ingot
 add(<ic2:nano_leggings:*>, { <advancedrocketry:misc:1>: 6.0 });
 add(<ic2:nano_saber:*>, { <advancedrocketry:misc:1>: 2.0 });
 add(<ic2:nightvision_goggles:*>, { <minecraft:iron_ingot>: 1.75, <thermalfoundation:material:128>: 6.0, <thermalfoundation:material:129>: 3.0 });
-add(<ic2:quantum_boots:*>, { <minecraft:iron_ingot>: 0.25, <thermalfoundation:material:135>: 4.0 });
-add(<ic2:quantum_chestplate:*>, { <minecraft:iron_ingot>: 0.75, <thermalfoundation:material:135>: 4.0 });
-add(<ic2:quantum_helmet:*>, { <minecraft:iron_ingot>: 0.25, <thermalfoundation:material:135>: 4.0 });
-add(<ic2:quantum_leggings:*>, { <minecraft:iron_ingot>: 0.5, <thermalfoundation:material:135>: 4.0 });
 add(<ic2:solar_helmet>, { <minecraft:iron_ingot>: 2.25 });
 add(<ic2:wind_meter:*>, { <minecraft:iron_ingot>: 0.75 });
 add(<ic2:wrench_new:*>, { <thermalfoundation:material:163>: 6.0 });

@@ -527,6 +527,22 @@
 				Material: "manyullyn"
 			}
 		}
+	},
+	{
+		item: {
+			id: "conarm:armor_plate",
+			tag: {
+				Material: "quantum"
+			}
+		}
+	},
+	{
+		item: {
+			id: "tconstruct:tough_binding",
+			tag: {
+				Material: "quantum"
+			}
+		}
 	}],
 	loot_crate: {
 		string_id: "materials",

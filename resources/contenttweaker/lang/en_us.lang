@@ -35,6 +35,8 @@ fluid.mithrillium=Molten Mithrillium
 fluid.adaminite=Molten Adaminite
 fluid.mithminite=Molten Mithminite
 fluid.glitch=Molten Glitch Infused
+fluid.titanium_iridium_alloy=Molten Titanium Iridium Alloy
+fluid.quantum=Molten Quantum
 
 #Enchanted Steam
 item.contenttweaker.naquadah_resevoir_grade_1.name=Astral Catalyst Resevoir
@@ -319,6 +321,13 @@ e2ee.tconstruct.trait.glitch_drop.name=Glitch Synthesizer
 e2ee.tconstruct.trait.glitch_drop.description=Kills sometimes drop pristine matter.\n§oRequires full set.
 e2ee.tconstruct.trait.glitch_power.name=Glitch Power
 e2ee.tconstruct.trait.glitch_power.description=Permanently increases attack damage on kill.\n§o+2 damage (6% chance), max +18.
+e2ee.tconstruct.material.quantum.name=Quantum
+e2ee.tconstruct.trait.quantum_power_armor.name=Quantum Power
+e2ee.tconstruct.trait.quantum_power_armor.description=☀ Helmet: air refill, auto-feed, removes poison/wither/radiation, constant night vision while charged.\n⚑ Chestplate: RF jetpack (hover, forward thrust, height cap), fire immunity, absorbs damage as RF.\n✔ Leggings: boosted sprint (also in water), jump assist, costs RF.\n⚡ Boots: super-jump, negates fall damage (~10 blocks free, then costs RF).
+e2ee.tconstruct.trait.quantum_power.name=Quantum Power
+e2ee.tconstruct.trait.quantum_power.description=⚃ Consecutive same-block breaks: +2 mining speed each.\n⚔ Consecutive same-target hits: +2 damage each, stacks.
+modifier.quantum_power_armor.name=Quantum Power
+modifier.quantum_power.name=Quantum Power
 e2ee.tconstruct.trait.faraday.name=Faraday
 e2ee.tconstruct.trait.faraday.description=Prevents damage from wire shock.
 e2ee.tconstruct.trait.vaporizer.name=Vaporizer

@@ -408,6 +408,33 @@ gl.flowingLocation = 'astralsorcery:blocks/fluid/starlight_flow';
 gl.register();
 
 // -------------------------------
+// quantum
+// -------------------------------
+val qf = VanillaFactory.createFluid('quantum', Color.fromHex('a6cfff')); // #a6cfff
+qf.material = <blockmaterial:lava>;
+qf.viscosity = 9999999;
+qf.temperature = 8000;
+qf.rarity = 'epic';
+qf.colorize = true;
+qf.luminosity = 10;
+qf.stillLocation = 'extrautils2:molten_fluid_base';
+qf.flowingLocation = 'extrautils2:molten_fluid_base';
+qf.register();
+
+// -------------------------------
+// titanium_iridium_alloy
+// -------------------------------
+val tia = VanillaFactory.createFluid('titanium_iridium_alloy', Color.fromHex('dce6ff'));
+tia.material = <blockmaterial:lava>;
+tia.viscosity = 2000;
+tia.temperature = 1400;
+tia.colorize = true;
+tia.luminosity = 6;
+tia.stillLocation = 'base:fluids/molten';
+tia.flowingLocation = 'base:fluids/molten_flowing';
+tia.register();
+
+// -------------------------------
 // Tile Entities
 // -------------------------------
 

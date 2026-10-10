@@ -92,7 +92,6 @@ for item in [
   <enderio:item_liquid_conduit>,
   <exnihilocreatio:hammer_diamond>,
   <farmingforblockheads:feeding_trough>,
-  <ic2:quantum_chestplate>,
   <ic2:te:48>,
   <ic2:upgrade:4>,
   <ic2:upgrade:6>,
