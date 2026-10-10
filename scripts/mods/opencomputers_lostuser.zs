@@ -11,7 +11,7 @@ https://gist.github.com/Krutoy242/1f18eaf6b262fb7ffb83c4666a93cbcc
 val userEEPROM = <opencomputers:storage>.withTag({ 'oc:data': { 'oc:readonly': 0 as byte, node: { visibility: 1, buffer: 0.0 },
   'oc:eeprom'  : [
     /* Inject_js{
-const list = _.chunk(
+const list = chunk(
   loadText('hei_bookmarks.ini')
     .match(/id:"opencomputers:storage"[^\n]+?"oc:eeprom":\[B;([-\dB,]+)\]/m)
     ?.[1].replace(/B/gi, '').split(','), 16

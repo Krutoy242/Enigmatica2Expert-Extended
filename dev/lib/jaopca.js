@@ -1,7 +1,5 @@
 // @ts-check
 
-import _ from 'lodash'
-
 import { getByOreBase, getByOredict_first, prefferedModSort } from './tellme.js'
 import { config, naturalSort } from './utils.js'
 
@@ -12,10 +10,10 @@ let list
  * @returns {import('./tellme.js').TMStack[][]}
  */
 function getList() {
-  return list ??= _(config('config/JAOPCA.cfg'))
-    .map((o, main) =>
+  return list ??= Object.entries(config('config/JAOPCA.cfg'))
+    .map(([main, o]) =>
       [main, o.extra, o.extra2, o.extra3].map(mat =>
-        _(['ingot', 'gem', 'dust', 'ore'])
+        ['ingot', 'gem', 'dust', 'ore']
           .map(prefix =>
             getByOredict_first(prefix + mat?.replace(/_(.)/g, '$1'))
           )
@@ -28,7 +26,6 @@ function getList() {
         prefferedModSort(a[0], b[0])
         || naturalSort(a[0]?.commandString ?? '', b[0]?.commandString ?? '')
     )
-    .value()
 }
 
 // const sublist = _(list.map(arr =>
@@ -72,10 +69,9 @@ export async function init() {
       'Main | Extra 1-2-3',
       '------ | ------',
       '[Furnace] | [Crusher] (AA) [Infernal Furnace] [Sag Mill]',
-      ..._(getList())
+      ...getList()
         .map(arr => arr.map(l => `[${l?.commandString}]`))
-        .map(items => `${items[0]} | ${items.slice(1).join(' ')}`)
-        .value(),
+        .map(items => `${items[0]} | ${items.slice(1).join(' ')}`),
     ].join('\n')
   )
 

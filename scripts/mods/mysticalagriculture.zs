@@ -810,7 +810,7 @@ return getUnchangedTableRecipes()
   .filter(({ ingrs }) => ingrs.every(s => s.match(/null|<(mysticalagr(?:iculture|additions):[^>]+)>/)))
   .map(({ rec, ingrs }) => {
     const ing = ingrs.filter(s => !s.match('null'))
-    const re = Object.entries(_.countBy(ing))
+    const re = Object.entries(countBy(ing, s => s))
     if (!re.every(([item]) => item.includes('essence'))) return null
 
     const outOres = [...getItemOredictSet(rec.out_id, rec.out_meta)]
