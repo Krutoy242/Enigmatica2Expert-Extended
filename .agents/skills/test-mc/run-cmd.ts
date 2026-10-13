@@ -17,7 +17,7 @@
 import process from 'node:process'
 import chalk from 'chalk'
 
-import { execCmd } from '../../../dev/lib/probezs.js'
+import { execCmd, getClientState } from '../../../dev/lib/probezs.js'
 
 // Minecraft §X color / format codes → ANSI
 const MC_CODE: Record<string, string> = {
@@ -42,15 +42,32 @@ function report(result: Awaited<ReturnType<typeof execCmd>>): void {
   process.stdout.write(`${cmd} ${mark} (${ms}, ${uid}): ${rep}\n`)
 }
 
+function reportClientState(st: Awaited<ReturnType<typeof getClientState>>): void {
+  if (!st) return
+  const parts = [
+    `gameplay=${st.gameplay}`,
+    `screen=${st.screen}`,
+    `mouse=${st.mouseMode}`,
+    `ticking=${st.ticking}`,
+    `minimized=${st.minimized}`,
+    `screenshot=${st.screenshot ?? 'none'}`,
+  ]
+  process.stdout.write(chalk.gray(`client: ${parts.join(' | ')}\n`))
+}
+
 async function main() {
-  const raw = process.argv.slice(2) || ['list']
-  const cmds = raw.map(s => s.startsWith('/') ? s : '/' + s)
+  const raw = process.argv.slice(2)
+  const cmds = (raw.length ? raw : ['list']).map(s => s.startsWith('/') ? s : '/' + s)
 
   let exitCode = 0
+  let lastState: Awaited<ReturnType<typeof getClientState>> = null
+  let fetchedState = false
 
   for (const cmd of cmds) {
     try {
       const result = await execCmd(cmd)
+      lastState = result.clientState ?? null
+      fetchedState = true
       report(result)
       if (!result.ok) {
         exitCode = 1
@@ -58,11 +75,15 @@ async function main() {
       }
     } catch (e: any) {
       process.stderr.write(`${cmd} ✗ (${e.message})\n`)
+      lastState = await getClientState(true)
+      fetchedState = true
       exitCode = 1
       break
     }
   }
 
+  if (!fetchedState) lastState = await getClientState(true)
+  reportClientState(lastState)
   process.exit(exitCode)
 }
 

@@ -35,6 +35,7 @@ config/enderio/enderio.cfg filter=enderio_cleanup
 
 # ℹ️ Keep the dev-only Baritone workaround local: store remapper=true, run with false.
 # › git config filter.loliasm_remapper.clean "sed 's/B:optimizeFMLRemapper=false/B:optimizeFMLRemapper=true/'"
+# › git config filter.loliasm_remapper.smudge 'set -- mods/baritone-*.jar; [ -e "$1" ] && exec perl -pe "s/B:optimizeFMLRemapper=true/B:optimizeFMLRemapper=false/"; exec cat'
 config/loliasm.cfg filter=loliasm_remapper
 
 # ℹ️ A dedicated server writes these files without the comments of client-only

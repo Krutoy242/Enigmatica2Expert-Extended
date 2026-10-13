@@ -12,6 +12,7 @@
 /astralsorcery
 /backups
 /BotaniaVars.dat
+/.cache
 /cache
 /caches
 /classOut
@@ -75,6 +76,10 @@
 GEMINI.md
 CLAUDE.md
 
+# Local agent world handoff
+/e2ee-world.json
+/e2ee-world.txt
+
 # 3d party mods
 !mods/Sound-Physics-*.jar
 !mods/Nutrition-*.jar
@@ -133,4 +138,5 @@ resources/mekatweaker/lang/en_us.lang
 /CLAUDE.md
 /.claude/
 /.opencode/
+/.hermes/
 # <<< agent-rules

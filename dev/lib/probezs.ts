@@ -17,7 +17,10 @@ import { execFileSync } from 'node:child_process'
 import { closeSync, existsSync, openSync, readSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import process from 'node:process'
-import { execCmd as socketExecCmd, sendCommand } from '../../mc-tools/packages/agent/src/index.ts'
+import { execCmd as socketExecCmd, sendCommand, state as agentState, type AgentState } from '../../mc-tools/packages/agent/src/index.ts'
+import { appendAutomationLog } from '../../mc-tools/packages/reducer/src/core/automationLog.ts'
+import { extractMissingIds, hasReadyAfterDisconnect, sliceCurrentAttempt } from '../../mc-tools/packages/reducer/src/launcher/monitor.ts'
+import { inspectAgentLease, readAgentLease, touchAgentLeaseIfOwned } from '../../mc-tools/packages/reducer/src/session/agentLease.ts'
 
 // ── Config ──────────────────────────────────────────────────
 
@@ -51,17 +54,19 @@ export interface ExecOptions {
 
 export interface CmdResult {
   /** The command that ran, normalized with a leading `/`. */
-  command: string
+  command     : string
   /** Short id used to correlate the reply. */
-  uuid   : string
+  uuid        : string
   /** true when the mod ran the command without error. */
-  ok     : boolean
+  ok          : boolean
   /** Full reply text (same as output on the socket path). */
-  reply  : string
+  reply       : string
   /** Captured command output text. */
-  output : string
+  output      : string
   /** Wall-clock duration in ms. */
-  ms     : number
+  ms          : number
+  /** Latest client telemetry snapshot (gameplay, mouse mode, temp screenshot). */
+  clientState?: AgentState | null
 }
 
 // ── Server/world readiness check (log-based, unchanged) ─────
@@ -179,12 +184,80 @@ function logBoundaryTimestamps(): { first: string | null, duration: string | nul
   return partial
 }
 
-/** True once a player has joined a world (integrated server ready for commands). */
+const JOIN_RE = /joined the game/
+const MISSING_RE = /saved with mod .* appears to be missing|Unidentified mapping from registry|Registry (?:Block|Item): Found a missing id from the world/i
+const LOADING_SCREENS = new Set(['GuiScreenWorking', 'GuiDownloadTerrain', 'GuiConnecting'])
+
+let warnedLease = false
+let lastPrintedNotice: string | null = null
+
+function readTail(filePath: string, maxBytes = 2 * 1024 * 1024): string {
+  const size = fileSize(filePath)
+  if (!size) return ''
+  return readSlice(filePath, Math.max(0, size - maxBytes), size)
+}
+
+function maybeWarnForeignLease(): void {
+  if (warnedLease) return
+  warnedLease = true
+  const insp = inspectAgentLease({ gameDir: CWD, isServer: false, liveGamePid: null, gameRunning: true })
+  if (insp.foreign && insp.warning) {
+    console.error(`[probezs] ⚠ ${insp.warning}`)
+    appendAutomationLog(CWD, 'lease_conflict', {
+      command     : 'mc-cmd',
+      isServer    : false,
+      mutating    : false,
+      blocked     : false,
+      foreignOwner: insp.lease?.ownerId ?? null,
+      foreignCmd  : insp.lease?.command ?? null,
+    })
+  }
+  else {
+    touchAgentLeaseIfOwned({ gameDir: CWD, isServer: false, command: 'mc-cmd' })
+  }
+}
+
+function maybeEmitNotice(st: AgentState | null): void {
+  if (!st?.notice || st.notice === lastPrintedNotice) return
+  lastPrintedNotice = st.notice
+  console.error(`[e2ee-agent] note: ${st.notice}`)
+}
+
+/** Query live client telemetry (with screenshot by default). Returns null if socket unreachable. */
+export async function getClientState(shot = true): Promise<AgentState | null> {
+  try {
+    return await agentState({ timeoutMs: 2500, shot })
+  }
+  catch {
+    return null
+  }
+}
+
+/** True if the current boot has a world loaded without a subsequent disconnect/server stop. */
 function isWorldLoaded(): boolean {
   for (const lp of LOGS()) {
-    if (existsSync(lp) && searchFromEnd(lp, /joined the game/)) return true
+    if (!existsSync(lp)) continue
+    const tail = readTail(lp, 4 * 1024 * 1024)
+    if (tail && hasReadyAfterDisconnect(tail, JOIN_RE)) return true
   }
   return false
+}
+
+/** Detect missing-registry-entry stall in the current boot's log tail. */
+function findMissingIdStallInLog(): string | null {
+  for (const lp of [DEBUG_LOG, join(CWD, 'logs', 'latest.log')]) {
+    if (!existsSync(lp)) continue
+    const tail = readTail(lp, 2 * 1024 * 1024)
+    if (!tail) continue
+    const currentBoot = sliceCurrentAttempt(tail, JOIN_RE)
+    if (MISSING_RE.test(currentBoot)) {
+      const ids = extractMissingIds(currentBoot)
+      return ids.length
+        ? `Client stalled at GuiConfirmation (missing registry IDs: ${ids.slice(0, 8).join(', ')})`
+        : 'Client stalled at GuiConfirmation (missing registry entries/mods)'
+    }
+  }
+  return null
 }
 
 /** True once FML finished loading mods (game at least at the main menu). */
@@ -196,13 +269,62 @@ function isFmlLoaded(): boolean {
 }
 
 /**
- * Ensure a world is loaded and the server is ready for commands. If the game
- * is at the main menu (FML loaded, no world), join over the mod socket and
- * block until `state` reports a live player. Throws if still loading, or if
- * the join does not complete in time.
+ * Ensure a world is loaded and the server is ready for commands. Queries live
+ * `e2ee-agent` state first, then falls back to log-ordered checks.
  */
 async function ensureWorldLoaded(options: ExecOptions = {}): Promise<void> {
+  const st = await getClientState(false)
+  if (st) {
+    if (st.screen === 'GuiConfirmation' || st.screen === 'GuiNotification') {
+      throw new Error(
+        `Client is blocked on ${st.screen}: ${st.notice ?? 'missing registry entries'}`
+      )
+    }
+    if (st.screen === 'GuiDisconnected') {
+      throw new Error(
+        'Client is on GuiDisconnected (integrated server stopped/disconnected)'
+      )
+    }
+    maybeEmitNotice(st)
+    if (st.inWorld && !LOADING_SCREENS.has(st.screen)) {
+      if (st.gameplay === 'stalled') {
+        throw new Error(`Client thread is stalled in world (${st.screen})`)
+      }
+      return
+    }
+    if (!st.fmlLoaded) {
+      const { first, duration } = logBoundaryTimestamps()
+      throw new Error(
+        `Minecraft is still loading — with ${first ? `${first}` : '??'} and already ${duration ? `${duration}` : '??'}`
+      )
+    }
+    if (LOADING_SCREENS.has(st.screen) || st.autoJoin === 'joining' || st.autoJoin === 'pending') {
+      await waitForWorldInGame(st.autoJoinWorld || 'world', options)
+      return
+    }
+    if (st.screen === 'none') {
+      throw new Error('Minecraft is still loading (waiting for main menu)')
+    }
+    await ensureJoined(options)
+    return
+  }
+
+  const launchAt = readAgentLease(CWD)?.launchedAt ?? 0
+  let dbgMtime = 0
+  try {
+    dbgMtime = statSync(DEBUG_LOG).mtimeMs
+  }
+  catch { /* ignore */ }
+  if (launchAt > 0 && dbgMtime < launchAt) {
+    throw new Error('Minecraft is still loading (waiting for new boot log)')
+  }
+
   if (isWorldLoaded()) return
+
+  if (dbgMtime > 0 && Date.now() - dbgMtime >= 8000) {
+    const stall = findMissingIdStallInLog()
+    if (stall) throw new Error(stall)
+  }
 
   if (!isFmlLoaded()) {
     const { first, duration } = logBoundaryTimestamps()
@@ -217,19 +339,60 @@ async function ensureWorldLoaded(options: ExecOptions = {}): Promise<void> {
 
 /** Join the target world via socket and wait for a live player state. */
 async function ensureJoined(options: ExecOptions = {}): Promise<void> {
-  const { debug = false, pollIntervalMs = 500 } = options
-  const world = process.env.E2EE_FORCE_WORLD || 'TEST_EMPTY'
-  const join = await sendCommand({ cmd: 'join', world }, { timeoutMs: 30_000 })
-  if (debug) console.error(`[probezs] join ${world} -> ${JSON.stringify(join).slice(0, 120)}`)
+  const { debug = false } = options
+  // Empty world = let the mod use its own boot world (armed countdown or
+  // e2ee-world.txt), so an early join cannot hijack the reducer-selected
+  // save. E2EE_FORCE_WORLD still wins when set. TEST_EMPTY is only a
+  // fallback for a mod that has no world source at all.
+  const explicit = process.env.E2EE_FORCE_WORLD || ''
+  let join = await sendCommand({ cmd: 'join', world: explicit }, { timeoutMs: 30_000 })
+  if (!explicit && !join?.ok && join?.err === 'no world') {
+    join = await sendCommand({ cmd: 'join', world: 'TEST_EMPTY' }, { timeoutMs: 30_000 })
+  }
+  const world = join?.world ?? (explicit || 'TEST_EMPTY')
+  if (debug) console.error(`[probezs] join ${world || '(boot world)'} -> ${JSON.stringify(join).slice(0, 120)}`)
   if (!join?.ok) throw new Error(`Socket join ${world} refused: ${JSON.stringify(join).slice(0, 200)}`)
 
+  await waitForWorldInGame(world, options)
+}
+
+async function waitForWorldInGame(world: string, options: ExecOptions = {}): Promise<void> {
+  const { pollIntervalMs = 500 } = options
   const deadline = Date.now() + JOIN_WAIT_MS
+  let lastProcCheckAt = 0
   while (Date.now() < deadline) {
-    try {
-      const st: any = await sendCommand({ cmd: 'state' }, { timeoutMs: 5000 })
-      if (st?.ok) return
+    const st = await getClientState(false)
+    if (st) {
+      if (st.screen === 'GuiConfirmation' || st.screen === 'GuiNotification') {
+        throw new Error(`Join ${world} stalled at ${st.screen}: ${st.notice ?? 'missing registry entries'}`)
+      }
+      if (st.screen === 'GuiDisconnected') {
+        throw new Error(`Join ${world} disconnected (GuiDisconnected)`)
+      }
+      if (st.autoJoin === 'failed') {
+        throw new Error(`Join ${world} failed/aborted at ${st.screen}`)
+      }
+      maybeEmitNotice(st)
+      if (st.inWorld && !LOADING_SCREENS.has(st.screen) && st.gameplay !== 'stalled') return
     }
-    catch { /* keep waiting */ }
+    else {
+      const now = Date.now()
+      if (now - lastProcCheckAt >= 4000) {
+        lastProcCheckAt = now
+        if (!isMinecraftRunning()) {
+          throw new Error(`Minecraft exited while joining ${world}`)
+        }
+      }
+      let dbgMtime = 0
+      try {
+        dbgMtime = statSync(DEBUG_LOG).mtimeMs
+      }
+      catch { /* ignore */ }
+      if (dbgMtime > 0 && now - dbgMtime >= 8000) {
+        const stall = findMissingIdStallInLog()
+        if (stall) throw new Error(stall)
+      }
+    }
     await sleep(pollIntervalMs)
   }
   throw new Error(`Join ${world} did not reach a live player within ${JOIN_WAIT_MS}ms`)
@@ -237,17 +400,34 @@ async function ensureJoined(options: ExecOptions = {}): Promise<void> {
 
 // ── Process check ───────────────────────────────────────────
 
+function isClientCmdline(lower: string, requireJava = false): boolean {
+  const lines = lower.split(/\r?\n/)
+  for (const line of lines) {
+    if (!line.trim()) continue
+    if (requireJava && !line.includes('java')) continue
+    if (line.includes('mctools.reducer.server')) continue
+    if (line.includes('minecraft') || line.includes('forge') || line.includes('launchwrapper')) return true
+  }
+  return false
+}
+
 function isMinecraftRunning(): boolean {
   try {
     if (process.platform === 'win32') {
-      const out = execFileSync('wmic', ['process', 'where', 'name="java.exe" or name="javaw.exe"', 'get', 'commandline'], { encoding: 'utf8', stdio: 'pipe' })
-      const l = out.toLowerCase()
-      return l.includes('minecraft') || l.includes('forge') || l.includes('launchwrapper')
+      const out = execFileSync(
+        'powershell',
+        [
+          '-NoProfile',
+          '-Command',
+          "Get-CimInstance Win32_Process -Filter \"Name='java.exe' or Name='javaw.exe'\" | Select-Object -ExpandProperty CommandLine",
+        ],
+        { encoding: 'utf8', stdio: 'pipe', timeout: 8000 },
+      )
+      return isClientCmdline(out.toLowerCase())
     }
     else {
       const out = execFileSync('ps', ['-ef'], { encoding: 'utf8', stdio: 'pipe' })
-      const l = out.toLowerCase()
-      return l.includes('java') && (l.includes('minecraft') || l.includes('forge') || l.includes('launchwrapper'))
+      return isClientCmdline(out.toLowerCase(), true)
     }
   }
   catch {
@@ -301,10 +481,22 @@ export async function execCmd(cmd: string, options: ExecOptions = {}): Promise<C
     throw new Error('Minecraft instance is not running. Start the game first.')
   }
 
+  maybeWarnForeignLease()
   await ensureWorldLoaded(options)
 
   const { waitMs = DEFAULT_CMD_TIMEOUT_MS } = options
-  return socketExecCmd(cmd, { timeoutMs: waitMs })
+  const res = await socketExecCmd(cmd, { timeoutMs: waitMs })
+  const clientState = await getClientState(true)
+  maybeEmitNotice(clientState)
+  appendAutomationLog(CWD, 'mc_cmd', {
+    command : res.command,
+    ok      : res.ok,
+    ms      : Math.round(res.ms),
+    screen  : clientState?.screen ?? null,
+    gameplay: clientState?.gameplay ?? null,
+    mouse   : clientState?.mouseMode ?? null,
+  })
+  return { ...res, clientState }
 }
 
 /** Run commands in order, stopping at the first failure. Returns results so far. */

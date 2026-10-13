@@ -108,8 +108,9 @@ ignore:
   - /Mod floralchemy is loaded. but flower petropetunia is not present??/
   # Some case-sensetive warnings, can be ignored
   - '/WARN. \[.+AbstractResourcePack\]: ResourcePack: ignored non-lowercase namespace: META-INF in/'
-  # Player error, not modpack one
-  - Failed to load bookmarked ItemStack from json string, the item no longer exists
+  # Player-local HEI bookmarks (`hei_bookmarks.ini`), not a modpack issue
+  - /(jei|Had.?Enough.?Items)/:
+      - /[Bb]ookmark/
   # Nutrition cant attach capabilities to Computercraft and Plethora. Doesnt matter since turtles cant eat anyway
   - /Exception caught during firing event \S+AttachCapabilitiesEvent[\s\S]+nutrition.events.EventPlayerJoinWorld[\s\S]+/
   - 'Unable to read property: material with value: iron for blockstate: *ic2:te'
@@ -247,6 +248,8 @@ ignore:
           - 'Static binding violation: PRIVATE @Overwrite method func_76615_h in * cannot reduce visibiliy of PUBLIC target method, visibility will be upgraded'
           # Universal Tweaks Warns:
           - /Method overwrite conflict for getRenderBoundingBox in mixins.bugfixes.blocks.banner.json:UTBannerBoundingBoxMixin from mod \w+, previously written by meldexun.renderlib.mixin.MixinTileEntityBanner. Skipping method./
+          # Dev-only: Baritone is dev-only and not shipped in release; CleanMix safely skips VintageFix's duplicate overwrite.
+          - 'Method overwrite conflict for hashCode in mixins.vintagefix.json:blockstates.FastMapStateHolderMixin from mod vintagefix, previously written by baritone.launch.mixins.MixinStateImplementation. Skipping method.'
           # Developers usually lazy to add refmaps
           - Reference map '*' for * could not be read. If this is a development environment you can ignore this message
       # REAuth complaining about JAVA version
@@ -402,6 +405,13 @@ ignore:
   - /at snownee.minieffects.core.CoreMod..init..CoreMod.java:26. ~.CoreMod.class:?./
   - can't handle Java 2* class, please * the mod
 
+  - ERROR:
+      - FML:
+          # Windows taskbar progress bar (forge_early.cfg:UPDATE_WINDOWS_TASKBAR_PROGRESS) fails when
+          # Explorer Shell_TrayWnd is unavailable (e.g. reducer/non-desktop launches); cosmetic only.
+          - Unable to initialize Taskbar API
+          - Unable to clear taskbar progress, cannot invoke a null object.
+
   # Fixed in later cleanroom versions
   - ERROR:
       - /org.spongepowered.asm.service.mojang.MixinServiceLaunchWrapper/:
@@ -516,6 +526,8 @@ ignore:
           # Error caused Vintagefix `mixin.dynamic_resources=true` option. Can be ignored since player cant do nothing about it.
           - /Mod '.+' is attempting to iterate the model registry, but is not whitelisted in VintageFix. This may cause glitches if it wraps its own models./
           - Can't preload sprite class
+          # Self-healing: cache is rebuilt when mod list or version changes
+          - 'Jar discoverer cache is either a different version or corrupted, discarding.'
       - org.embeddedt.vintagefix.dynamicresources.model.DynamicBakedModelProvider:
           - Texture * was not discovered during texture pass
       # Intended 644747a6640761c25c76eeef7c2b68203e6773e8
@@ -557,10 +569,11 @@ ignore:
       # Reported: https://github.com/Akiak7/RecurrentComplexVolts/issues/3
       - net.minecraft.tileentity.TileEntity:
           - 'Skipping BlockEntity with id '
-      # Local `hei_bookmarks.ini` recipe bookmark with an input no other bookmark crafts.
-      # RecipeChain.rebuildGraph() warns, then adds it as a leaf node anyway. Player-local, harmless.
+      # JEHC registers MarketRecipeCategory with BlockRegistry.marketItemBlock, which is removed via
+      # config/malekremoveregistries.txt (`harvestcraft:market`, cbc02f9bc4), so HEI skips its unavailable catalyst.
+      # Caveat: HEI omits item/category names, so this also suppresses any other unavailable ItemStack catalyst.
       - Had Enough Items:
-          - Failed to get connections for *
+          - Skipping unavailable recipe catalyst of type net.minecraft.item.ItemStack
 
   - ERROR:
       - Mekanism:
