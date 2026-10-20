@@ -106,6 +106,7 @@ config/enderio/recipes/*.pdf
 config/enderio/recipes/*.xml
 config/enderio/recipes/**/*.xsd
 config/enderio/recipes/examples
+config/environmentaltech/**/*.effective.json
 config/fantasticlib/reference
 config/flare/activity
 config/flare/profiler

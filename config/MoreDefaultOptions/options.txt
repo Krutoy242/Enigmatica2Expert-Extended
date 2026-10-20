@@ -453,6 +453,17 @@ key_key.hei.recipeBookmark:30:CONTROL:29
 key_key.hitindication.toggle_block_indicators:80:NONE:
 key_key.hitindication.toggle_edge_of_screen_mode:71:NONE:
 key_key.hitindication.toggle_hit_indication:72:NONE:
+key_key.jei.cheatItemStackToInventory:-100:ALT:56
+key_key.jei.cheatOneItemToInventory:-99:ALT:56
+key_key.jei.closeRecipeGui:1:NONE:
+key_key.jei.copy.recipe.id:0:NONE:
+key_key.jei.maxTransferRecipeGui:0:NONE:
+key_key.jei.pauseRecipeCycling:42:NONE:
+key_key.jei.toggleCheatModeConfigButton:-100:CONTROL:29
+key_key.jei.toggleHideIngredientsWhenNotSearching:-99:CONTROL:29
+key_key.jei.transferRecipeGui:0:NONE:
+key_key.kami.cast_shield_focus:19:NONE:
+key_key.launchRocket:57:NONE:
 key_key.open_basic_extended_wireless_crafting_terminal:0:NONE:
 key_key.open_elite_extended_wireless_crafting_terminal:0:NONE:
 key_key.open_ultimate_extended_wireless_crafting_terminal:0:NONE:
@@ -460,6 +471,7 @@ key_key.possiblybaubles.open_sack:47:NONE:
 key_key.possiblybaubles.toggle_magnet:49:NONE:
 key_key.retrieve_item.desc:-98:CONTROL:29
 key_key.start_craft.desc:-98:ALT:56
+key_key.toggleRocketFinder:47:NONE:
 key_key.toggleVisible:0:NONE:
 key_keybind.endermodpacktweaks.toggle:0:NONE:
 key_of.key.zoom:-97:NONE:

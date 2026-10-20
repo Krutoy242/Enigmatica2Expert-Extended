@@ -203,7 +203,6 @@
       "protection": true,
       "settingOverrides": {
         "color": 8.0,
-        "displayed": false,
         "renderOrder": 1.0
       },
       "subCategories": []
