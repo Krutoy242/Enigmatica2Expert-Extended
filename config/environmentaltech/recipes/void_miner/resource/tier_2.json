@@ -1,0 +1,170 @@
+{
+  "_readme": "Changes to environmentaltech:void_miner/resource/tier_2's default recipes. \"remove\" lists the ids of defaults to drop. \"add\" adds recipes, each replacing the recipe with its id. \"replace_defaults\": true starts from no defaults at all. tier_2.effective.json lists the recipes in effect; it's rewritten every launch.",
+  "replace_defaults": false,
+  "remove": [
+    "minecraft:sandstone",
+    "minecraft:red_sandstone",
+    "minecraft:mossy_cobblestone",
+    "minecraft:obsidian",
+    "minecraft:netherrack",
+    "minecraft:soul_sand",
+    "minecraft:mycelium",
+    "minecraft:end_stone",
+    "minecraft:stained_hardened_clay",
+    "minecraft:stained_hardened_clay:1",
+    "minecraft:stained_hardened_clay:2",
+    "minecraft:stained_hardened_clay:3",
+    "minecraft:stained_hardened_clay:4",
+    "minecraft:stained_hardened_clay:5",
+    "minecraft:stained_hardened_clay:6",
+    "minecraft:stained_hardened_clay:7",
+    "minecraft:stained_hardened_clay:8",
+    "minecraft:stained_hardened_clay:9",
+    "minecraft:stained_hardened_clay:10",
+    "minecraft:stained_hardened_clay:11",
+    "minecraft:stained_hardened_clay:12",
+    "minecraft:stained_hardened_clay:13",
+    "minecraft:stained_hardened_clay:14",
+    "minecraft:stained_hardened_clay:15",
+    "minecraft:sponge",
+    "environmentalmaterials:alabaster",
+    "environmentalmaterials:alabaster:1",
+    "environmentalmaterials:alabaster:2",
+    "environmentalmaterials:alabaster:3",
+    "environmentalmaterials:alabaster:4",
+    "environmentalmaterials:alabaster:5",
+    "environmentalmaterials:alabaster:6",
+    "environmentalmaterials:alabaster:7",
+    "environmentalmaterials:alabaster:8",
+    "environmentalmaterials:alabaster:9",
+    "environmentalmaterials:alabaster:10",
+    "environmentalmaterials:alabaster:11",
+    "environmentalmaterials:alabaster:12",
+    "environmentalmaterials:alabaster:13",
+    "environmentalmaterials:alabaster:14",
+    "environmentalmaterials:alabaster:15",
+    "quark:crystal",
+    "quark:crystal:1",
+    "quark:crystal:2",
+    "quark:crystal:3",
+    "quark:crystal:4",
+    "quark:crystal:5",
+    "quark:crystal:6",
+    "quark:crystal:7",
+    "environmentalmaterials:basalt",
+    "environmentalmaterials:hardened_stone",
+    "OD:stoneLimestone",
+    "OD:stoneMarble",
+    "chisel:brownstone",
+    "minecraft:ice",
+    "minecraft:packed_ice",
+    "immersivehempcraft:hemcraft_hardened",
+    "biomesoplenty:dirt",
+    "thebetweenlands:betweenstone",
+    "thebetweenlands:generic_stone",
+    "thebetweenlands:pitstone",
+    "thebetweenlands:limestone",
+    "thebetweenlands:mud",
+    "thebetweenlands:swamp_dirt",
+    "thebetweenlands:swamp_grass",
+    "thebetweenlands:slimy_dirt",
+    "thebetweenlands:slimy_grass"
+  ],
+  "add": [
+    {
+      "id": "chisel:basalt2:7",
+      "target": "black",
+      "weight": 30
+    },
+    {
+      "id": "chisel:limestone2:7",
+      "target": "white",
+      "weight": 30
+    },
+    {
+      "id": "chisel:marble2:7",
+      "target": "white",
+      "weight": 32
+    },
+    {
+      "id": "environmentaltech:mica",
+      "target": "white",
+      "weight": 8
+    },
+    {
+      "id": "minecraft:sand",
+      "target": "yellow",
+      "weight": 300
+    },
+    {
+      "id": "minecraft:sand:1",
+      "target": "yellow",
+      "weight": 24
+    },
+    {
+      "id": "rustic:slate",
+      "target": "gray",
+      "weight": 30
+    },
+    {
+      "id": "endreborn:block_lormyte_crystal",
+      "target": "purple",
+      "weight": 30
+    },
+    {
+      "id": "nuclearcraft:wasteland_earth",
+      "target": "black",
+      "weight": 20
+    },
+    {
+      "id": "quark:biome_cobblestone:1",
+      "target": "light_blue",
+      "weight": 20
+    },
+    {
+      "id": "quark:biome_cobblestone:2",
+      "target": "white",
+      "weight": 20
+    },
+    {
+      "id": "quark:biome_cobblestone",
+      "target": "red",
+      "weight": 20
+    },
+    {
+      "id": "quark:jasper",
+      "target": "red",
+      "weight": 30
+    },
+    {
+      "id": "quark:limestone",
+      "target": "silver",
+      "weight": 30
+    },
+    {
+      "id": "quark:slate",
+      "target": "light_blue",
+      "weight": 30
+    },
+    {
+      "id": "tconstruct:slime_dirt:1",
+      "target": "cyan",
+      "weight": 40
+    },
+    {
+      "id": "tconstruct:slime_dirt:2",
+      "target": "purple",
+      "weight": 40
+    },
+    {
+      "id": "tconstruct:slime_dirt:3",
+      "target": "orange",
+      "weight": 40
+    },
+    {
+      "id": "tconstruct:slime_dirt",
+      "target": "green",
+      "weight": 40
+    }
+  ]
+}

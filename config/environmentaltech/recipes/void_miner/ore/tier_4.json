@@ -1,0 +1,280 @@
+{
+  "_readme": "Changes to environmentaltech:void_miner/ore/tier_4's default recipes. \"remove\" lists the ids of defaults to drop. \"add\" adds recipes, each replacing the recipe with its id. \"replace_defaults\": true starts from no defaults at all. tier_4.effective.json lists the recipes in effect; it's rewritten every launch.",
+  "replace_defaults": false,
+  "remove": [
+    "environmentaltech:lonsdaleite_crystal",
+    "OD:oreEmerald",
+    "OD:oreCopper",
+    "OD:oreTin",
+    "OD:oreLead",
+    "OD:oreUranium",
+    "OD:oreYellorite",
+    "OD:oreAmber",
+    "OD:oreClathrateOilSand",
+    "OD:oreClathrateOilShale",
+    "OD:oreClathrateEnder",
+    "OD:oreClathrateGlowstone",
+    "OD:oreClathrateRedstone",
+    "draconicevolution:draconium_ore",
+    "OD:oreMagnesium",
+    "OD:oreLithium",
+    "OD:oreThorium",
+    "OD:oreBoron",
+    "deepresonance:resonating_ore",
+    "OD:oreIridium",
+    "OD:oreInferium",
+    "OD:oreProsperity",
+    "OD:oreElectrotine",
+    "OD:oreBrainstone",
+    "thaumcraft:crystal_ordo",
+    "thaumcraft:crystal_air",
+    "thaumcraft:crystal_fire",
+    "thaumcraft:crystal_perditio",
+    "thaumcraft:crystal_vitium",
+    "thaumcraft:crystal_aqua",
+    "thaumcraft:crystal_terra",
+    "OD:oreTitaniumIron",
+    "OD:oreSilicon",
+    "astralsorcery:blockcustomore",
+    "OD:oreRuby",
+    "OD:orePeridot",
+    "OD:oreTopaz",
+    "OD:oreTanzanite",
+    "OD:oreMalachite",
+    "OD:oreSapphire",
+    "OD:oreGarnet",
+    "OD:oreHeliodore",
+    "OD:oreBeryl",
+    "OD:oreIndicolite",
+    "OD:oreAquamarine",
+    "OD:oreIolite",
+    "OD:oreAmethyst",
+    "OD:oreAgate",
+    "OD:oreMorganite",
+    "OD:oreOnyx",
+    "OD:oreOpal",
+    "OD:oreCarnelian",
+    "OD:oreSpinel",
+    "OD:oreCitrine",
+    "OD:oreJasper",
+    "OD:oreGoldenBeryl",
+    "OD:oreMoldavite",
+    "OD:oreTurquoise",
+    "OD:oreMoonstone",
+    "OD:oreBlueTopaz",
+    "OD:oreVioletSapphire",
+    "OD:oreLepidolite",
+    "OD:oreAmetrine",
+    "OD:oreBlackDiamond",
+    "OD:oreAlexandrite",
+    "OD:oreChaos",
+    "OD:oreEnderEssence"
+  ],
+  "add": [
+    {
+      "id": "astralsorcery:blockcustomsandore",
+      "target": "blue",
+      "weight": 14
+    },
+    {
+      "id": "environmentaltech:litherite_crystal",
+      "target": "green",
+      "weight": 14
+    },
+    {
+      "id": "environmentaltech:erodium_crystal",
+      "target": "magenta",
+      "weight": 12
+    },
+    {
+      "id": "environmentaltech:kyronite_crystal",
+      "target": "purple",
+      "weight": 10
+    },
+    {
+      "id": "environmentaltech:pladium_crystal",
+      "target": "blue",
+      "weight": 8
+    },
+    {
+      "id": "environmentaltech:ionite_crystal",
+      "target": "light_blue",
+      "weight": 6
+    },
+    {
+      "id": "OD:oreCoal",
+      "target": "black",
+      "weight": 64
+    },
+    {
+      "id": "OD:oreIron",
+      "target": "white",
+      "weight": 48
+    },
+    {
+      "id": "OD:oreQuartz",
+      "target": "white",
+      "weight": 32
+    },
+    {
+      "id": "OD:oreRedstone",
+      "target": "red",
+      "weight": 32
+    },
+    {
+      "id": "OD:oreLapis",
+      "target": "blue",
+      "weight": 20
+    },
+    {
+      "id": "OD:oreGold",
+      "target": "yellow",
+      "weight": 19
+    },
+    {
+      "id": "OD:oreDiamond",
+      "target": "cyan",
+      "weight": 13
+    },
+    {
+      "id": "OD:glowstone",
+      "target": "yellow",
+      "weight": 12
+    },
+    {
+      "id": "thermalfoundation:ore",
+      "target": "orange",
+      "weight": 36
+    },
+    {
+      "id": "thermalfoundation:ore:1",
+      "target": "gray",
+      "weight": 36
+    },
+    {
+      "id": "OD:oreSilver",
+      "target": "silver",
+      "weight": 22
+    },
+    {
+      "id": "thermalfoundation:ore:3",
+      "target": "purple",
+      "weight": 30
+    },
+    {
+      "id": "OD:oreAluminum",
+      "target": "white",
+      "weight": 26
+    },
+    {
+      "id": "immersiveengineering:ore:5",
+      "target": "green",
+      "weight": 13
+    },
+    {
+      "id": "OD:oreCertusQuartz",
+      "target": "light_blue",
+      "weight": 12
+    },
+    {
+      "id": "OD:oreChargedCertusQuartz",
+      "target": "light_blue",
+      "weight": 7
+    },
+    {
+      "id": "OD:oreCinnabar",
+      "target": "brown",
+      "weight": 12
+    },
+    {
+      "id": "OD:oreNickel",
+      "target": "gray",
+      "weight": 13
+    },
+    {
+      "id": "OD:orePlatinum",
+      "target": "light_blue",
+      "weight": 4
+    },
+    {
+      "id": "OD:oreMithril",
+      "target": "light_blue",
+      "weight": 5
+    },
+    {
+      "id": "OD:oreSulfur",
+      "target": "yellow",
+      "weight": 14
+    },
+    {
+      "id": "OD:oreNiter",
+      "target": "white",
+      "weight": 14
+    },
+    {
+      "id": "OD:oreFirestone",
+      "target": "red",
+      "weight": 1
+    },
+    {
+      "id": "OD:oreCobalt",
+      "target": "blue",
+      "weight": 3
+    },
+    {
+      "id": "OD:oreArdite",
+      "target": "orange",
+      "weight": 4
+    },
+    {
+      "id": "OD:oreApatite",
+      "target": "light_blue",
+      "weight": 12
+    },
+    {
+      "id": "OD:oreGraphite",
+      "target": "black",
+      "weight": 12
+    },
+    {
+      "id": "OD:oreQuartzBlack",
+      "target": "black",
+      "weight": 18
+    },
+    {
+      "id": "OD:oreResonating",
+      "target": "brown",
+      "weight": 9
+    },
+    {
+      "id": "OD:oreZinc",
+      "target": "pink",
+      "weight": 11
+    },
+    {
+      "id": "OD:oreTungsten",
+      "target": "black",
+      "weight": 12
+    },
+    {
+      "id": "OD:oreOsmium",
+      "target": "silver",
+      "weight": 16
+    },
+    {
+      "id": "OD:oreSalt",
+      "target": "white",
+      "weight": 7
+    },
+    {
+      "id": "endreborn:block_wolframium_ore",
+      "target": "purple",
+      "weight": 30
+    },
+    {
+      "id": "rftools:dimensional_shard_ore",
+      "target": "white",
+      "weight": 10
+    }
+  ]
+}
