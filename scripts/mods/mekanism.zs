@@ -287,7 +287,7 @@ function mekStorage(i as int, item as IItemStack, storageIngrs as IIngredient[st
   // Tier Installer upgrade
   if (i > 0) {
     craft.shapeless(output, gridStr, {
-      'C': item.withTag({ tier: i - 1 }),
+      'C': item.withTag({ tier: i - 1 }, true),
       'T': <mekanism:tierinstaller>.definition.makeStack(i),
       'R': <ore:dustRedstone>,
     });

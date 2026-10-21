@@ -17,6 +17,9 @@ recipes.addShaped('Sooty Marble JEI Hack',
     [<ore:stoneMarble>, <minecraft:coal>, <ore:stoneMarble>],
     [<ore:stoneMarble>, <ore:stoneMarble>, <ore:stoneMarble>]]);
 
+// Crystal Sword: infuse Diamond Sword with starlight
+scripts.process.magic([<minecraft:diamond_sword>], [<astralsorcery:itemcrystalsword>]);
+
 // Glass Lens
 mods.astralsorcery.Altar.removeAltarRecipe('astralsorcery:shaped/internal/altar/glasslens');
 mods.astralsorcery.Altar.addDiscoveryAltarRecipe('enigmatica2expert:shaped/internal/altar/glasslens',

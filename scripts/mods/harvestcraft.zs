@@ -76,8 +76,8 @@ recipes.addShapeless("Pam's Harvestcraft Lavender Shortbread",
 oreDict.cropLychee.add(<harvestcraft:lycheeitem>);
 oreDict.cropJackfruit.add(<harvestcraft:jackfruititem>);
 
-recipes.addShapeless(<harvestcraft:cracklinsitem>, [<ore:toolPot>, <ore:listAllporkraw>, <ore:foodOliveoil>, <ore:cropSpiceleaf>]);
-recipes.addShapeless(<harvestcraft:porkrindsitem>, [<ore:toolPot>, <ore:itemSalt>, <ore:foodOliveoil>, <ore:foodBlackpepper>]);
+recipes.addShapeless(<harvestcraft:cracklinsitem>, [<ore:toolPot>, <ore:listAllporkraw>, <ore:foodOliveoil>, <quark:tallow>, <ore:cropSpiceleaf>]);
+recipes.addShapeless(<harvestcraft:porkrindsitem>, [<ore:toolPot>, <ore:itemSalt>, <ore:listAllporkraw>, <ore:foodOliveoil>, <ore:foodBlackpepper>]);
 
 recipes.addShapeless(<harvestcraft:imitationcrabsticksitem>, [<ore:toolCuttingboard>, <ore:foodFlour>, <ore:listAllfishcooked>, <ore:listAllegg>, <minecraft:dye:1>]);
 recipes.addShapeless(<harvestcraft:saucedlambkebabitem>, [<ore:toolMixingbowl>, <ore:foodLambkebab>, <ore:foodPlainyogurt>, <ore:listAllheavycream>, <ore:cropGarlic>, <ore:cropSpiceleaf>, <ore:cropLime>]);
@@ -227,22 +227,22 @@ mods.mia.harvestcraft.addGrindingRecipe(<actuallyadditions:item_food:16>, <harve
 // Fix recipe require seed instead of crop result
 recipes.removeByRecipeName('harvestcraft:gourmetvenisonpattyitem_itemsalt');
 recipes.addShapeless('gourmetvenisonpattyitem_itemsalt', <harvestcraft:gourmetvenisonpattyitem>, [
-  <ore:toolMixingbowl>, <ore:foodGroundvenison>, <ore:foodBlackpepper>, <ore:cropSpiceleaf>, <harvestcraft:mustardseedsitem>, <ore:itemSalt>,
+  <ore:toolMixingbowl>, <ore:foodGroundvenison>, <ore:foodBlackpepper>, <ore:cropSpiceleaf>, <ore:cropMustard>, <ore:itemSalt>,
 ]);
 
 recipes.removeByRecipeName('harvestcraft:gourmetporkpattyitem_itemsalt');
 recipes.addShapeless('gourmetporkpattyitem_itemsalt', <harvestcraft:gourmetporkpattyitem>, [
-  <ore:toolMixingbowl>, <ore:foodGroundpork>, <ore:foodBlackpepper>, <ore:cropSpiceleaf>, <harvestcraft:mustardseedsitem>, <ore:itemSalt>,
+  <ore:toolMixingbowl>, <ore:foodGroundpork>, <ore:foodBlackpepper>, <ore:cropSpiceleaf>, <ore:cropMustard>, <ore:itemSalt>,
 ]);
 
 recipes.removeByRecipeName('harvestcraft:gourmetmuttonpattyitem_itemsalt');
 recipes.addShapeless('gourmetmuttonpattyitem_itemsalt', <harvestcraft:gourmetmuttonpattyitem>, [
-  <ore:toolMixingbowl>, <ore:foodGroundmutton>, <ore:foodBlackpepper>, <ore:cropSpiceleaf>, <harvestcraft:mustardseedsitem>, <ore:itemSalt>,
+  <ore:toolMixingbowl>, <ore:foodGroundmutton>, <ore:foodBlackpepper>, <ore:cropSpiceleaf>, <ore:cropMustard>, <ore:itemSalt>,
 ]);
 
 recipes.removeByRecipeName('harvestcraft:gourmetbeefpattyitem_itemsalt');
 recipes.addShapeless('gourmetbeefpattyitem_itemsalt', <harvestcraft:gourmetbeefpattyitem>, [
-  <ore:toolMixingbowl>, <ore:foodGroundbeef>, <ore:foodBlackpepper>, <ore:cropSpiceleaf>, <harvestcraft:mustardseedsitem>, <ore:itemSalt>,
+  <ore:toolMixingbowl>, <ore:foodGroundbeef>, <ore:foodBlackpepper>, <ore:cropSpiceleaf>, <ore:cropMustard>, <ore:itemSalt>,
 ]);
 
 // Simple seed rework
