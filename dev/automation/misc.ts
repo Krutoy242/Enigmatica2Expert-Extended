@@ -205,29 +205,6 @@ export async function init() {
   }
   Object.keys(saveMap).forEach(f => saveText(saveMap[f], f))
 
-  // ###############################################################################
-  // ###############################################################################
-  // ###############################################################################
-
-  /*
-
-    Add all screenshots in folder to config
-
-  */
-
-  const menuFile = 'config/CustomMainMenu/mainmenu.json'
-  interface MenuJson {
-    other: { background: { slideshow: { images: string[] } } }
-  }
-  const menuJson = loadJson(menuFile) as MenuJson
-  menuJson.other.background.slideshow.images = [
-    ...fast_glob.sync(
-      'resources/enigmatica/textures/slideshow/*.jpg',
-      { dot: true }
-    ).map(f => `enigmatica:textures/slideshow/${parse(f).base}`),
-    ...menuJson.other.background.slideshow.images.filter(img => img.startsWith('web:')),
-  ]
-  saveText(`${JSON.stringify(menuJson, null, 2)}\n`, menuFile)
 
   // ###############################################################################
   // ###############################################################################
