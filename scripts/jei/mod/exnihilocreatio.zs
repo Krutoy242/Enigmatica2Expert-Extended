@@ -95,3 +95,27 @@ add_barrel_milking(<entity:rats:neo_ratlantean>.asIngr()          , SB, <liquid:
 add_barrel_milking(<entity:iceandfire:if_cockatrice>.asIngr()     , SB, <liquid:gelatin>            * 10 , 20);
 add_barrel_milking(<entity:openblocks:mini_me>.asIngr()           , WB, <liquid:blockfluiddirt>     * 100, 20);
 /**/
+
+// -----------------------------------------------------------------------
+// Elemental Rods hints
+// -----------------------------------------------------------------------
+scripts.jei.crafting_hints.addInsOutsCatl(
+  [<exnihilocreatio:item_doll:4>, <forge:bucketfilled>.withTag({ FluidName: 'pyrotheum', Amount: 1000 })],
+  [<thermalfoundation:material:2048>, <entity:thermalfoundation:blizz>.asStack()],
+  SB
+);
+scripts.jei.crafting_hints.addInsOutsCatl(
+  [<exnihilocreatio:item_doll:5>, <forge:bucketfilled>.withTag({ FluidName: 'pyrotheum', Amount: 1000 })],
+  [<thermalfoundation:material:2050>, <entity:thermalfoundation:blitz>.asStack()],
+  SB
+);
+scripts.jei.crafting_hints.addInsOutsCatl(
+  [<exnihilocreatio:item_doll:6>, <forge:bucketfilled>.withTag({ FluidName: 'pyrotheum', Amount: 1000 })],
+  [<thermalfoundation:material:2052>, <entity:thermalfoundation:basalz>.asStack()],
+  SB
+);
+scripts.jei.crafting_hints.addInsOutsCatl(
+  [<exnihilocreatio:item_doll:0>, <minecraft:lava_bucket>],
+  [<minecraft:blaze_rod>, <entity:minecraft:blaze>.asStack()],
+  SB
+);
