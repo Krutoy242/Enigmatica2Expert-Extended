@@ -220,7 +220,7 @@
       <outputfluid name="hootch"/>
     </fermenting>
   </recipe>
-  <grindingball name="Fur Ball" grinding="1.0" chance="1.0" power="0.25" durability="64000">
+  <grindingball name="Fur Ball" grinding="1.0" chance="1.0" power="0.25" durability="6400000">
     <item name="actuallyadditions:item_hairy_ball"/>
   </grindingball>
   <!-- Dyes remake -->
