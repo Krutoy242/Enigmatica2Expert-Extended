@@ -246,6 +246,18 @@ mods.thaumcraft.Infusion.registerRecipe(
 
 <forestry:wax_cast>.maxDamage = 32;
 
+// [Wax Cast] Unbreakable from [Wax Cast][+4]
+craft.make(<forestry:wax_cast>.withTag(utils.shiningTag(16579587) + { Unbreakable: 1 as byte }), ['pretty',
+  '▬ e ▬',
+  '□ o □',
+  '▬ ▲ ▬'], {
+  'o': <forestry:wax_cast>.anyDamage(), // Wax Cast
+  '▬': <ore:ingotGlitch>,               // Glitch Infused Ingot
+  'e': <thaumcraft:pech_wand>,          // Pech Wand
+  '□': <ore:plateMithrillium>,          // Mithrillium Plate
+  '▲': <ore:dustMana>,                  // Mana Dust
+});
+
 // [Advanced Analyzer] from [Analyzer][+2]
 craft.remake(<requious:adv_bee_analyzer>, ['pretty',
   'S t S',
