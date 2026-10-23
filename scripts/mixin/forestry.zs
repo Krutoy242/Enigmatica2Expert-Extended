@@ -4,6 +4,8 @@
 import native.forestry.api.recipes.ISqueezerManager;
 import native.forestry.api.recipes.IFermenterRecipe;
 import native.forestry.core.config.Config;
+import native.forestry.core.utils.ItemStackUtil;
+import native.java.util.Random;
 import native.net.minecraft.item.ItemStack;
 import mixin.CallbackInfoReturnable;
 
@@ -128,5 +130,44 @@ zenClass MixinEntityButterfly {
       ci.setReturnValue(true);
       ci.cancel();
     }
+  }
+}
+
+/*
+Fix wax cast durability consumption:
+Consume 1 durability per craft operation instead of per output item,
+and respect Unbreaking enchantments and {Unbreakable: 1b}.
+*/
+#mixin { targets: 'forestry.apiculture.items.ItemWaxCast' }
+zenClass MixinItemWaxCast {
+  static RAND as Random = Random();
+
+  #mixin Overwrite
+  function planUsed(plan as ItemStack, result as ItemStack) as ItemStack {
+    if (plan.attemptDamageItem(1, RAND, null) || plan.getItemDamage() >= plan.getMaxDamage()) {
+      return ItemStack.EMPTY;
+    }
+    return plan;
+  }
+}
+
+/*
+Allow enchanted and unbreakable wax casts in the fabricator plan slot.
+Forestry's isPlan previously used isIdenticalItemIgnoreCaps which rejected
+any plan with NBT when recipes were registered without NBT.
+*/
+#mixin { targets: 'forestry.factory.recipes.FabricatorRecipeManager' }
+zenClass MixinFabricatorRecipeManager {
+  #mixin Static
+  #mixin Redirect
+  #{
+  #  method: 'isPlan',
+  #  at: {
+  #    value: 'INVOKE',
+  #    target: 'Lforestry/core/utils/ItemStackUtil;isIdenticalItemIgnoreCaps(Lnet/minecraft/item/ItemStack;Lnet/minecraft/item/ItemStack;)Z'
+  #  }
+  #}
+  function allowTaggedPlan(lhs as ItemStack, rhs as ItemStack) as bool {
+    return ItemStackUtil.isCraftingEquivalent(lhs, rhs);
   }
 }
