@@ -6,8 +6,9 @@ import crafttweaker.item.IItemStack;
 // Defined by hammering
 recipes.remove(<randomthings:ingredient:5>);
 
-// Custom mechanics changed by Mixins
-scripts.jei.crafting_hints.add1to1(<thaumcraft:cluster:1>, <minecraft:gold_ingot> * 8, <entity:randomthings:goldenchicken>.asIngr());
+// Make Golden Chicken eat [Native Gold Cluster] to lay x8 [Gold Ingot]
+mods.randomthings.GoldenChicken.removeAll();
+mods.randomthings.GoldenChicken.addRecipe(<ore:clusterGold>, <minecraft:gold_ingot> * 8, 100, 200);
 
 // Add hints with Spectre trees mechanics
 scripts.jei.crafting_hints.addInsOutCatl(
