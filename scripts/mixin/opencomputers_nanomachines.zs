@@ -18,8 +18,8 @@ zenClass PotionStepData {
     if (initialized) return;
     initialized = true;
     val whitelist = Settings.get().nanomachinePotionWhitelist();
-    for i in 0 .. whitelist.size() {
-      val entry = toString(whitelist.get(i));
+    for rawEntry in whitelist {
+      val entry = toString(rawEntry);
       // Look for entries with a semicolon, e.g. "modid:potion;step"
       if (entry.indexOf(';') >= 0) {
         val parts = entry.split(';');
@@ -63,6 +63,7 @@ zenClass MixinPotionProvider {
 zenClass MixinPotionBehavior {
   #mixin ModifyReturnValue { method: 'amplifier', at: { value: 'RETURN' } }
   function modifyAmplifier(original as int, player as EntityPlayer) as int {
+    PotionStepData.init();
     val step = PotionStepData.steps[this0.potion()];
     // If no custom step is defined, fall back to vanilla behavior.
     if (isNull(step) || step <= 0) {
