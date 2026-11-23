@@ -1,6 +1,7 @@
 #modloaded villagenames
 #loader mixin
 
+import native.net.minecraft.command.ICommandSender;
 import native.net.minecraft.entity.EntityLiving;
 import native.net.minecraft.entity.passive.EntityVillager;
 import native.net.minecraft.nbt.NBTTagCompound;
@@ -46,5 +47,20 @@ zenClass EntityInteractHandlerMixin {
   function nameAndPersist(entity as EntityLiving, name as string) as void {
     entity.setCustomNameTag(name);
     entity.enablePersistence();
+  }
+}
+
+/*
+
+Village Names 5.0 CommandBanner.getUsage references client-only
+com.mojang.realmsclient.gui.ChatFormatting.RED, crashing the dedicated server
+when FTB Utilities introspects commands on start and whenever the command is used.
+
+*/
+#mixin Mixin { targets: 'astrotibs.villagenames.command.CommandBanner' }
+zenClass CommandBannerMixin {
+  #mixin Overwrite
+  function func_71518_a(sender as ICommandSender) as string {
+    return '§c/vn_banner <"village" OR villageType OR color1> (opt), §c<color2> (opt)>';
   }
 }
