@@ -173,17 +173,6 @@ mods.iceandfire.recipes.addIceDragonForgeRecipe(<integrateddynamics:crystalized_
   <iceandfire:sea_serpent_scale_block_teal>,
 ]);
 
-// Ore Sea Serpent Scale
-<ore:seaSerpentScaleBlock>.add([
-  <iceandfire:sea_serpent_scale_block_blue>,
-  <iceandfire:sea_serpent_scale_block_bronze>,
-  <iceandfire:sea_serpent_scale_block_deepblue>,
-  <iceandfire:sea_serpent_scale_block_green>,
-  <iceandfire:sea_serpent_scale_block_purple>,
-  <iceandfire:sea_serpent_scale_block_red>,
-  <iceandfire:sea_serpent_scale_block_teal>,
-]);
-
 // Ore Sea Serpent Scales
 <ore:dragonscales>.add([
   <iceandfire:sea_serpent_scales_blue>,
