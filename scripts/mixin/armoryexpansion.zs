@@ -23,12 +23,12 @@ zenClass MixinMaterialTraits {
     if (isNull(material) || material.identifier == 'unknown' || !canRegister) {
       return false;
     }
+    if (isNull(this0.getTraits())) return false;
     val traits = this0.getTraits() as [TraitHolder];
-    if (isNull(traits)) return false;
     for holder in traits {
       if (isNull(holder)) continue;
+      if (isNull(holder.getTraitNames())) continue;
       val names = holder.getTraitNames() as [string];
-      if (isNull(names)) continue;
       val part = holder.getTraitPart();
       for name in names {
         val trait = TinkerRegistry.getTrait(name) as ITrait;
