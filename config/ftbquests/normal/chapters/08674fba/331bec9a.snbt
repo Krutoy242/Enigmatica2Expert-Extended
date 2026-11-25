@@ -21,7 +21,7 @@
 		items: [{
 			item: "advancedrocketry:blastbrick"
 		}],
-		count: 72L
+		count: 81L
 	},
 	{
 		uid: "ca0e0fc6",
