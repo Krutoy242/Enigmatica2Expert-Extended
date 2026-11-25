@@ -44,6 +44,7 @@ e2ee.tips.jei_dragging=多个（6个以上）模组支持使用 §2JEI 拖拽§r
 e2ee.tips.show_item_in_chat=[MP] 把指针悬停在一个物品上，按下 §lShift+T§r 就可以把这个物品分享到聊天栏。
 e2ee.tips.give_item_to_player=[MP] §l下蹲+右击§r 另一个玩家可以把你手上的东西给予那个玩家。
 e2ee.tips.ping_block=[MP] 按 §lF4§r 可以高亮视线指向的方块。
+e2ee.tips.tiab_afk=[MP] §n时间之瓶§r 在玩家处于 §cAFK§r 状态时会暂停积累时间（通过 §nFTB Utilities§r 判定）。
 e2ee.tips.psi_energy_xp=§bPSI 能量§r能在你获得§a经验§r时恢复。
 e2ee.tips.calm_down_tool=按下 "§l\§r" 可以让你的工具克制住自己，挖完一个方块后自动暂停挖掘。
 e2ee.tips.refresh_sound_device=按下 "§lShift+F8§r" 可以刷新你的声音输出，从而识别你新插入的耳机等设备。

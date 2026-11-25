@@ -25,7 +25,7 @@
  *   game.setLocalization mutates; the latter is what I18n.format() consults.
  */
 
-#modloaded rftools zenutils ftbquests
+#modloaded rftools zenutils ftbquests ftbutilities
 #sideonly client
 #priority -1000
 #reloadable
@@ -33,6 +33,7 @@
 import mods.zenutils.StaticString;
 import mods.zenutils.StringList;
 
+import native.com.feed_the_beast.ftbutilities.FTBUtilitiesConfig;
 import native.mcjty.rftools.blocks.spawner.SpawnerConfiguration;
 import native.net.minecraft.util.ResourceLocation;
 import native.net.minecraft.client.resources.I18n;
@@ -153,3 +154,4 @@ function setLocalizationClient(key as string, value as string) as void {
 
 val livingMatterText = buildLivingMatterList();
 setLocalizationClient('q.zs.living_matter', livingMatterText);
+setLocalizationClient('q.zs.tiab_afk_timer', FTBUtilitiesConfig.afk.notification_timer);
