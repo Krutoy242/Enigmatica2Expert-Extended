@@ -44,6 +44,7 @@ e2ee.tips.jei_dragging=6+ модов поддерживают §2перетас�
 e2ee.tips.show_item_in_chat=[MP] Наведите курсор на предмет в GUI и нажмите §lShift+T§r, чтобы показать его в чате.
 e2ee.tips.give_item_to_player=[MP] Чтобы дать другому игроку предмет, §lщелкните ним правой кнопкой мыши, приседая§r.
 e2ee.tips.ping_block=[MP] Удерживайте §lF4§r, чтобы пинговать блок.
+e2ee.tips.tiab_afk=[MP] §nTime in a Bottle§r перестает копить время, пока вы в §cAFK§r (по §nFTB Utilities§r).
 e2ee.tips.psi_energy_xp=§bPSI=энергия§r восстанавливается, когда вы собираете §aопыт§r.
 e2ee.tips.calm_down_tool=Даже самый быстрый инструмент на свете можно успокоить и замедлить, нажав "§l\§r".
 e2ee.tips.refresh_sound_device=Нажмите "§lShift+F8§r", чтобы обновить звук в игре.

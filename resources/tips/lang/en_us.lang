@@ -44,6 +44,7 @@ e2ee.tips.jei_dragging=6+ mods support §2JEI dragging§r for item filters, just
 e2ee.tips.show_item_in_chat=[MP] Hover over an item in a GUI and press §lShift+T§r to show it in chat.
 e2ee.tips.give_item_to_player=[MP] §lCrouch + right-click§r another player to give them an item.
 e2ee.tips.ping_block=[MP] Hold §lF4§r to ping a block.
+e2ee.tips.tiab_afk=[MP] §nTime in a Bottle§r stops gathering time while §cAFK§r (via §nFTB Utilities§r).
 e2ee.tips.psi_energy_xp=§bPSI Energy§r restores when you gather §aXP§r.
 e2ee.tips.calm_down_tool=Calm down the fastest tool by press "§l\§r".
 e2ee.tips.refresh_sound_device=Press "§lShift+F8§r" to refresh your sound device.

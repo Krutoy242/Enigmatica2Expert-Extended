@@ -79,49 +79,49 @@
       "item": "thaumicaugmentation:research_notes",
       "type": "text",
       "title": "Tips",
-      "text": "$(li)6+ mods support $(2)JEI dragging$() for item filters, just like $(l)EnderIO$().$(li)[MP] Hover over an item in a GUI and press $(l)Shift+T$() to show it in chat.$(li)[MP] $(l)Crouch + right-click$() another player to give them an item.$(li)[MP] Hold $(l)F4$() to ping a block.$(li)$(b)PSI Energy$() restores when you gather $(a)XP$().$(li)Calm down the fastest tool by press \"$(l)\\$()\"."
+      "text": "$(li)6+ mods support $(2)JEI dragging$() for item filters, just like $(l)EnderIO$().$(li)[MP] Hover over an item in a GUI and press $(l)Shift+T$() to show it in chat.$(li)[MP] $(l)Crouch + right-click$() another player to give them an item.$(li)[MP] Hold $(l)F4$() to ping a block.$(li)[MP] $(n)Time in a Bottle$() stops gathering time while $(c)AFK$() (via $(n)FTB Utilities$())."
     },
     {
       "item": "thaumicaugmentation:research_notes",
       "type": "text",
       "title": "Tips",
-      "text": "$(li)Press \"$(l)Shift+F8$()\" to refresh your sound device.$(li)$(n)Fluid Tank$() from Ender IO - When trashing items in $(6)lava$(), a tiny amount of more $(6)lava$() will be produced.$(li)$(n)Carry on$() mob spawner trigger more mobs to spawn.$(li)Full $(n)Backpacks$() in AE2 system cause lags, or even $(5)cant be taken out$().$(li)$(n)Industrial Wires$() - cheapest way to convert between RF and EU."
+      "text": "$(li)$(b)PSI Energy$() restores when you gather $(a)XP$().$(li)Calm down the fastest tool by press \"$(l)\\$()\".$(li)Press \"$(l)Shift+F8$()\" to refresh your sound device.$(li)$(n)Fluid Tank$() from Ender IO - When trashing items in $(6)lava$(), a tiny amount of more $(6)lava$() will be produced.$(li)$(n)Carry on$() mob spawner trigger more mobs to spawn."
     },
     {
       "item": "thaumicaugmentation:research_notes",
       "type": "text",
       "title": "Tips",
-      "text": "$(li)$(n)Ctrl+Delete$() trashes item from inventory.$(li)$(n)Inventory System Storage$() can't be accessed directly, but work with hoppers and VAULTOPIC.$(li)Right-Click $(n)Openblock's Tank$() with Liquid XP to receive experience.$(li)Want $(8)/home$() command? Craft $(n)Stable Ender Pearl$() + $(n)Chat Detector$()!$(li)Putting a Fluid Bus on an IE Fluid Tank $(4)causes lag$()"
+      "text": "$(li)Full $(n)Backpacks$() in AE2 system cause lags, or even $(5)cant be taken out$().$(li)$(n)Industrial Wires$() - cheapest way to convert between RF and EU.$(li)$(n)Ctrl+Delete$() trashes item from inventory.$(li)$(n)Inventory System Storage$() can't be accessed directly, but work with hoppers and VAULTOPIC.$(li)Right-Click $(n)Openblock's Tank$() with Liquid XP to receive experience."
     },
     {
       "item": "thaumicaugmentation:research_notes",
       "type": "text",
       "title": "Tips",
-      "text": "$(li)Use $(5)Horologrium$() stasis to kill the $(8)Chaos Guardian$()$(li)$(0)Nocturnal Powder$() can be used to spawn rare mobs such as $(o)Blizz$()$(li)Blood Magic $(n)Teleposers$() allow for easy long-range transportation of Botania $(b)Mana Pools$() and Astral Temple $(b)Crystals$(). Even works with Sparks!"
+      "text": "$(li)Want $(8)/home$() command? Craft $(n)Stable Ender Pearl$() + $(n)Chat Detector$()!$(li)Putting a Fluid Bus on an IE Fluid Tank $(4)causes lag$()$(li)Use $(5)Horologrium$() stasis to kill the $(8)Chaos Guardian$()$(li)$(0)Nocturnal Powder$() can be used to spawn rare mobs such as $(o)Blizz$()"
     },
     {
       "item": "thaumicaugmentation:research_notes",
       "type": "text",
       "title": "Tips",
-      "text": "$(li)$(n)/integrateddynamics networkdiagnostics$() is great to find out what exactly you did with ID that's destroying $(4)TPS$()$(li)$(l)Need Vis?$() Place the $(n)Arcane Workbench$() in the $(2)Twilight Forest$()!$(li)$(o)Environmental Tech$() multiblocks can $(l)share blocks$()!$(li)$(n)Heads$() with NBT tags in ME terminal cause FPS lag$(li)Press \"$(l)Shift+C$()\" to crawl"
+      "text": "$(li)Blood Magic $(n)Teleposers$() allow for easy long-range transportation of Botania $(b)Mana Pools$() and Astral Temple $(b)Crystals$(). Even works with Sparks!$(li)$(n)/integrateddynamics networkdiagnostics$() is great to find out what exactly you did with ID that's destroying $(4)TPS$()$(li)$(l)Need Vis?$() Place the $(n)Arcane Workbench$() in the $(2)Twilight Forest$()!"
     },
     {
       "item": "thaumicaugmentation:research_notes",
       "type": "text",
       "title": "Tips",
-      "text": "$(li)The OP command $(n)/bcore_util regenchunk$() regenerates the entire chunk.$(li)Use the command $(n)/tmg_deathlist [TAB] [TAB]$() to assist in locating your grave.$(li)$(b)Splash Water Bottle$() can extinguish entities on fire.$(li)Press \"$(l)R$()\" or \"$(l)U$()\" while hovering over an item in the $(2)Patchouli$() book to view its recipes."
+      "text": "$(li)$(o)Environmental Tech$() multiblocks can $(l)share blocks$()!$(li)$(n)Heads$() with NBT tags in ME terminal cause FPS lag$(li)Press \"$(l)Shift+C$()\" to crawl$(li)The OP command $(n)/bcore_util regenchunk$() regenerates the entire chunk.$(li)Use the command $(n)/tmg_deathlist [TAB] [TAB]$() to assist in locating your grave."
     },
     {
       "item": "thaumicaugmentation:research_notes",
       "type": "text",
       "title": "Tips",
-      "text": "$(li)You can $(6)deconstruct TCon tools$() by placing them into output slot.$(li)$(n)Crook$() with $(n)Fortune$() yields up to 2x Redstone from $(4)Red Orchid$(). $(7)This also works with Tinkers' Construct Crooks!$(li)$(n)Immersive Engineering$() multiblocks cause notable FPS lag.  $(7)$(n)Entity Culling$(7) could be handy here!"
+      "text": "$(li)$(b)Splash Water Bottle$() can extinguish entities on fire.$(li)Press \"$(l)R$()\" or \"$(l)U$()\" while hovering over an item in the $(2)Patchouli$() book to view its recipes.$(li)You can $(6)deconstruct TCon tools$() by placing them into output slot.$(li)$(n)Crook$() with $(n)Fortune$() yields up to 2x Redstone from $(4)Red Orchid$(). $(7)This also works with Tinkers' Construct Crooks!"
     },
     {
       "item": "thaumicaugmentation:research_notes",
       "type": "text",
       "title": "Tips",
-      "text": "$(li)Any player can change their nickname with the $(6)/nick$() command.$(li)You can restock $(d)Lunch Bag/Box$() by right-clicking inventory with food.$(li)Throw $(6)Mud Balls$() to turn blocks brown!"
+      "text": "$(li)$(n)Immersive Engineering$() multiblocks cause notable FPS lag.  $(7)$(n)Entity Culling$(7) could be handy here!$(li)Any player can change their nickname with the $(6)/nick$() command.$(li)You can restock $(d)Lunch Bag/Box$() by right-clicking inventory with food.$(li)Throw $(6)Mud Balls$() to turn blocks brown!"
     }
   ]
 }
