@@ -18,7 +18,7 @@ import process from 'node:process'
 
 import { consola } from 'consola'
 
-import { formatError } from '../build/build_utils.js'
+import { formatError, isDirectRun, MODPACK_URL_PLACEHOLDER, releaseModpackUrl } from '../build/build_utils.js'
 
 export const SERVER_SETUP_CONFIG = 'server/server-setup-config.yaml'
 export const RELAUNCHER_CONFIG = 'config/relauncher.json'
@@ -51,8 +51,11 @@ export interface PatchResult {
  * One read-modify-write for the whole file: two `replaceInFile` calls on the same
  * path run concurrently would lose one of the two edits.
  */
-export async function patchServerSetupConfig(patches: ScalarPatch[]): Promise<PatchResult> {
-  const source = await readFile(SERVER_SETUP_CONFIG, 'utf8')
+export async function patchServerSetupConfig(
+  patches: ScalarPatch[],
+  filePath: string = SERVER_SETUP_CONFIG
+): Promise<PatchResult> {
+  const source = await readFile(filePath, 'utf8')
   const result: PatchResult = { changed: [], warnings: [] }
 
   let patched = source
@@ -61,11 +64,11 @@ export async function patchServerSetupConfig(patches: ScalarPatch[]): Promise<Pa
     const match = re.exec(patched)
 
     if (!match) {
-      result.warnings.push(`"${key}:" not found in ${SERVER_SETUP_CONFIG} — left untouched.`)
+      result.warnings.push(`"${key}:" not found in ${filePath} — left untouched.`)
       continue
     }
     if (expect && !match[2].toLowerCase().includes(expect)) {
-      result.warnings.push(`"${key}: ${match[2].trim()}" in ${SERVER_SETUP_CONFIG} is not a ${expect} value — left untouched.`)
+      result.warnings.push(`"${key}: ${match[2].trim()}" in ${filePath} is not a ${expect} value — left untouched.`)
       continue
     }
     if (match[2] === value) continue
@@ -74,7 +77,7 @@ export async function patchServerSetupConfig(patches: ScalarPatch[]): Promise<Pa
     patched = patched.replace(re, (_full, prefix: string, _old: string, cr: string) => `${prefix}${value}${cr}`)
   }
 
-  if (patched !== source) await writeFile(SERVER_SETUP_CONFIG, patched)
+  if (patched !== source) await writeFile(filePath, patched)
   return result
 }
 
@@ -84,18 +87,18 @@ export async function patchServerSetupConfig(patches: ScalarPatch[]): Promise<Pa
  * `config/relauncher.json` is the single source of truth: if the server installs
  * a different build, everyone joins a server running another loader version.
  */
-export function readCleanroomVersion(): string {
+export function readCleanroomVersion(filePath: string = RELAUNCHER_CONFIG): string {
   let relauncher: { selectedVersion?: unknown }
   try {
-    relauncher = JSON.parse(readFileSync(RELAUNCHER_CONFIG, 'utf8')) as { selectedVersion?: unknown }
+    relauncher = JSON.parse(readFileSync(filePath, 'utf8')) as { selectedVersion?: unknown }
   }
   catch (error) {
-    throw new Error(`Cannot read the Cleanroom version from "${RELAUNCHER_CONFIG}": ${formatError(error)}`)
+    throw new Error(`Cannot read the Cleanroom version from "${filePath}": ${formatError(error)}`)
   }
 
   const version = relauncher.selectedVersion
   if (typeof version !== 'string' || !version.trim()) {
-    throw new Error(`"selectedVersion" is missing or not a string in ${RELAUNCHER_CONFIG}.\n`
+    throw new Error(`"selectedVersion" is missing or not a string in ${filePath}.\n`
       + '  The server setup config takes its Cleanroom version from there.')
   }
   return version.trim()
@@ -107,8 +110,8 @@ export function readCleanroomVersion(): string {
  * `startCommand` needs no entry — it refers to the jar through `{{@startFile@}}`,
  * which ServerStarter substitutes at launch.
  */
-export function cleanroomPatches(): ScalarPatch[] {
-  const cleanroom = readCleanroomVersion()
+export function cleanroomPatches(relauncherPath: string = RELAUNCHER_CONFIG): ScalarPatch[] {
+  const cleanroom = readCleanroomVersion(relauncherPath)
   return [
     {
       key   : 'installerUrl',
@@ -124,8 +127,35 @@ export function cleanroomPatches(): ScalarPatch[] {
   ]
 }
 
+/** Stamp `modpackUrl` and Cleanroom loader fields into a staged setup config and verify the result. */
+export async function stampServerSetupConfigFile(
+  filePath: string,
+  version: string,
+  relauncherPath: string = RELAUNCHER_CONFIG
+): Promise<string> {
+  const expectedUrl = releaseModpackUrl(version)
+  const { warnings } = await patchServerSetupConfig([
+    { key: 'modpackUrl', value: expectedUrl },
+    ...cleanroomPatches(relauncherPath),
+  ], filePath)
+
+  if (warnings.length) {
+    throw new Error(`Failed to stamp ${filePath}:\n  ${warnings.join('\n  ')}`)
+  }
+
+  const raw = await readFile(filePath, 'utf8')
+  if (raw.includes(MODPACK_URL_PLACEHOLDER)) {
+    throw new Error(`Unresolved ${MODPACK_URL_PLACEHOLDER} placeholder remains in ${filePath}.`)
+  }
+  const match = raw.match(/^[ \t]*modpackUrl[ \t]*:[ \t]*([^\r\n]*)/m)
+  if (match?.[1].trim() !== expectedUrl) {
+    throw new Error(`Verification failed for ${filePath}: expected modpackUrl "${expectedUrl}", got "${match?.[1].trim() ?? '<missing>'}".`)
+  }
+  return raw
+}
+
 // Launch file
-if (import.meta.url === (await import('node:url')).pathToFileURL(process.argv[1]).href) {
+if (isDirectRun(import.meta.url)) {
   const { changed, warnings } = await patchServerSetupConfig(cleanroomPatches())
 
   for (const warning of warnings) consola.warn(warning)

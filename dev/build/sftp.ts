@@ -10,7 +10,8 @@ import { replaceInFileSync } from 'replace-in-file'
 import Client from 'ssh2-sftp-client'
 import { $, fs, glob } from 'zx'
 
-import { confirm, DIST_DIR, formatError, getBoxForLabel } from './build_utils.js'
+import { RELAUNCHER_CONFIG, stampServerSetupConfigFile } from '../automation/server_config.js'
+import { confirm, DIST_DIR, formatError, getBoxForLabel, isDirectRun, SEMVER_RE, VERSION_TXT } from './build_utils.js'
 
 const { readFileSync, writeFileSync, unlinkSync, existsSync, statSync } = fs
 
@@ -21,7 +22,7 @@ const MODPACK_URL_RE = /^([ \t]*modpackUrl[ \t]*:[ \t]*)(\S+)[ \t]*$/m
  * The `localFiles:` key plus every entry/comment line indented under it.
  * Each repetition starts at a literal newline, so lines cannot be split apart.
  */
-const LOCAL_FILES_RE = /^([ \t]*)localFiles:[ \t]*$(?:\n[ \t]*[#-][^\n]*)*\n?/m
+const LOCAL_FILES_RE = /^([ \t]*)localFiles:[ \t]*\r?$(?:\r?\n[ \t]*[#-][^\r\n]*)*(?:\r?\n)?/m
 
 interface SftpConfig {
   host?        : string
@@ -41,7 +42,10 @@ interface LoadedConfig {
   config: SftpConfig
 }
 
-export async function manageSFTP(serverSetupConfig: string = 'server/server-setup-config.yaml') {
+export async function manageSFTP(
+  serverSetupConfig: string = 'server/server-setup-config.yaml',
+  version?: string
+) {
   if (!existsSync(serverSetupConfig)) {
     consola.error(`Server setup config not found: ${serverSetupConfig}\n`
       + '  Nothing to upload — check the path passed to manageSFTP().')
@@ -60,26 +64,12 @@ export async function manageSFTP(serverSetupConfig: string = 'server/server-setu
     return
   }
 
-  // `.stdout`, not `.text()`: the latter also carries stderr into the version string.
-  const described = await $`git describe --tags --abbrev=0`.nothrow()
-  const currentVersion = described.exitCode === 0 ? described.stdout.trim() : ''
-  if (!currentVersion)
-    consola.warn('No git tag found — the server version banner will be left blank.')
+  const currentVersion = await resolveSftpVersion(version)
 
   // Build the temp server-setup-config.yaml that points overrides/ -> .
   const serverConfigTmp = '~tmp-server-setup-config.yaml'
-  const confSource = readFileSync(serverSetupConfig, 'utf8')
-  const confText = confSource.replace(
-    LOCAL_FILES_RE,
-    (_full, indent: string) => `${indent}localFiles:\n${indent}  - from: overrides/\n${indent}    to: .\n`
-  )
-  if (confText === confSource) {
-    consola.warn(`Could not patch "localFiles:" block in ${serverSetupConfig} — `
-      + 'the regex did not match. Uploaded config may be missing the "overrides/ -> ." mapping.')
-  }
-  writeFileSync(serverConfigTmp, confText)
-
   try {
+    const confText = await prepareSftpServerConfig(serverSetupConfig, serverConfigTmp, currentVersion)
     for (const conf of sftpConfigs)
       await uploadToServer(conf, { serverConfigTmp, confText, currentVersion })
   }
@@ -87,6 +77,45 @@ export async function manageSFTP(serverSetupConfig: string = 'server/server-setu
     // Always clean the shared temp file, even if a server threw.
     if (existsSync(serverConfigTmp)) unlinkSync(serverConfigTmp)
   }
+}
+
+/** Stage `server-setup-config.yaml`, stamp release URL + Cleanroom, and rewrite `localFiles:` for SFTP. */
+export async function prepareSftpServerConfig(
+  serverSetupConfig: string,
+  outPath: string,
+  version: string,
+  relauncherPath: string = RELAUNCHER_CONFIG
+): Promise<string> {
+  writeFileSync(outPath, readFileSync(serverSetupConfig, 'utf8'))
+  const confVersioned = await stampServerSetupConfigFile(outPath, version, relauncherPath)
+
+  const confText = confVersioned.replace(
+    LOCAL_FILES_RE,
+    (_full, indent: string) => `${indent}localFiles:\n${indent}  - from: overrides/\n${indent}    to: .\n`
+  )
+  if (confText === confVersioned) {
+    consola.warn(`Could not patch "localFiles:" block in ${serverSetupConfig} — `
+      + 'the regex did not match. Uploaded config may be missing the "overrides/ -> ." mapping.')
+  }
+  writeFileSync(outPath, confText)
+  return confText
+}
+
+export async function resolveSftpVersion(explicit?: string): Promise<string> {
+  let candidate = explicit?.trim() ?? ''
+  if (!candidate && existsSync(VERSION_TXT)) {
+    candidate = readFileSync(VERSION_TXT, 'utf8').trim()
+  }
+  if (!candidate) {
+    // `.stdout`, not `.text()`: the latter also carries stderr into the version string.
+    const described = await $`git describe --tags --abbrev=0`.nothrow()
+    candidate = described.exitCode === 0 ? described.stdout.trim() : ''
+  }
+
+  if (!candidate || !SEMVER_RE.test(candidate)) {
+    throw new Error(`Cannot resolve a valid release version for SFTP upload (got "${candidate || '<empty>'}").`)
+  }
+  return candidate
 }
 
 /**
@@ -427,7 +456,7 @@ async function uploadOverrides(
 }
 
 // Launch file
-if (import.meta.url === (await import('node:url')).pathToFileURL(process.argv[1]).href) {
+if (isDirectRun(import.meta.url)) {
   await manageSFTP()
   process.exit(0)
 }
