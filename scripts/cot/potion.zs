@@ -105,7 +105,7 @@ potionChronos.performEffect = function (living, amplifier) {
 
     if (slot > -1) {
       var item = inventory.getStackInSlot(slot);
-      item = item.withTag(item.tag.deepUpdate({ timeData: { storedTime: timeGain * amplifier + time } }, MERGE));
+      item = item.withTag(item.tag.deepUpdate({ timeData: { storedTime: timeGain * (amplifier + 1) + time } }, MERGE));
       inventory.setStackInSlot(slot, item);
     }
   }
