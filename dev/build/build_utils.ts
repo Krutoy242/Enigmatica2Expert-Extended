@@ -1,9 +1,11 @@
 import type { Options } from 'fast-glob'
 import type ignore from 'ignore'
 
+import { realpathSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { relative } from 'node:path'
 import process from 'node:process'
+import { fileURLToPath } from 'node:url'
 
 import * as p from '@clack/prompts'
 import boxen from 'boxen'
@@ -29,8 +31,42 @@ const TMP_ROOT = resolve(tmpdir(), 'e2e-e')
 /** Shallow clone of the tag being packed. Wiped at the start of every build. */
 export const BUILD_TMP = `${TMP_ROOT}/build/`
 
+/** Staged server pack folder. Sibling of {@link BUILD_TMP} so it is never packed into the client zip. */
+export const SERVER_TMP = `${TMP_ROOT}/server`
+
 /** Where the finished `.zip` files land. Never inside {@link BUILD_TMP}, which gets wiped. */
 export const DIST_DIR = `${TMP_ROOT}/dist`
+
+/** Single tracked version source in git. */
+export const VERSION_TXT = 'dev/version.txt'
+
+/** Canonical repo slug — also the fallback when `git remote` cannot be read. */
+export const REPO = 'Krutoy242/Enigmatica2Expert-Extended'
+
+/** Placeholder inside `server/server-setup-config.yaml` replaced with the release version during build/SFTP. */
+export const MODPACK_URL_PLACEHOLDER = '{{MODPACK_VERSION}}'
+
+/** Groups: optional `v` prefix, major, minor, patch. Prerelease / build are matched but dropped on bump. */
+export const SEMVER_RE = /^(v?)(\d+)\.(\d+)\.(\d+)(?:-[a-z0-9.-]+)?(?:\+[a-z0-9.-]+)?$/i
+
+export function releaseModpackUrl(version: string): string {
+  return `https://github.com/${REPO}/releases/download/${version}/E2E-Extended-${version}.zip`
+}
+
+/** True when `import.meta.url` is the module executed directly by Node/tsx, safe for Windows drive casing. */
+export function isDirectRun(metaUrl: string): boolean {
+  if (!process.argv[1]) return false
+  try {
+    const selfPath = realpathSync(fileURLToPath(metaUrl))
+    const entryPath = realpathSync(process.argv[1])
+    return process.platform === 'win32'
+      ? selfPath.toLowerCase() === entryPath.toLowerCase()
+      : selfPath === entryPath
+  }
+  catch {
+    return false
+  }
+}
 
 /** Shape of the extra fields errors carry in practice — axios responses, Node syscalls, `AggregateError`. */
 interface ErrorLike {

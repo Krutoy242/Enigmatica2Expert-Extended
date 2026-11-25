@@ -10,11 +10,7 @@
  * @link https://github.com/Krutoy242
  */
 
-/* eslint-disable antfu/no-top-level-await */
-
 /* eslint-disable ts/promise-function-async */
-
-/* eslint-disable regexp/no-super-linear-backtracking */
 
 import type { Commit, ParserStreamOptions } from 'conventional-commits-parser'
 import type { ProcessPromise } from 'zx'
@@ -27,11 +23,10 @@ import * as p from '@clack/prompts'
 import { ConventionalGitClient } from '@conventional-changelog/git-client'
 import ignore from 'ignore'
 import { resolve } from 'pathe'
-import { replaceInFile } from 'replace-in-file'
 import { $, fs, glob, retry } from 'zx'
 
-import { cleanroomPatches, patchServerSetupConfig, SERVER_SETUP_CONFIG } from './automation/server_config.js'
-import { BUILD_TMP, commitAmend, confirm, DIST_DIR, formatError, formatRemoveResult, getIgnoredFiles, removeFiles, runAllLabeled, showStacks } from './build/build_utils.js'
+import { RELAUNCHER_CONFIG, SERVER_SETUP_CONFIG, stampServerSetupConfigFile } from './automation/server_config.js'
+import { BUILD_TMP, commitAmend, confirm, DIST_DIR, formatError, formatRemoveResult, getIgnoredFiles, isDirectRun, MODPACK_URL_PLACEHOLDER, removeFiles, REPO, runAllLabeled, SEMVER_RE, SERVER_TMP, showStacks, VERSION_TXT } from './build/build_utils.js'
 import { loadReleaseSnapshots, manifestMismatches, MCINSTANCE, readDevonlyIgnore, unignoredMods } from './build/devonly.js'
 import { manageSFTP } from './build/sftp.js'
 import { generateChangelog } from './tools/changelog/changelog.js'
@@ -62,8 +57,9 @@ const $q = $({ quiet: true })
 
 const PATHS = {
   tmpDir           : BUILD_TMP,
+  serverTmpDir     : SERVER_TMP,
   dist             : DIST_DIR,
-  versionTxt       : 'dev/version.txt',
+  versionTxt       : VERSION_TXT,
   changelogLatest  : 'CHANGELOG-latest.md',
   serverSetupConfig: SERVER_SETUP_CONFIG,
   mainMenu         : 'config/CustomMainMenu/mainmenu.json',
@@ -82,11 +78,6 @@ const PARSER_OPTIONS: ParserStreamOptions = {
   noteKeywords        : ['BREAKING CHANGE', 'BREAKING-CHANGE'],
 }
 
-/** Groups: optional `v` prefix, major, minor, patch. Prerelease / build are matched but dropped on bump. */
-const SEMVER_RE = /^(v?)(\d+)\.(\d+)\.(\d+)(?:-[a-z0-9.-]+)?(?:\+[a-z0-9.-]+)?$/i
-
-/** Canonical repo slug — also the fallback when `git remote` cannot be read. */
-const REPO = 'Krutoy242/Enigmatica2Expert-Extended'
 const CURSEFORGE_FILES_URL = 'https://legacy.curseforge.com/minecraft/modpacks/enigmatica-2-expert-extended/files'
 
 type BumpType = 'major' | 'minor' | 'patch'
@@ -99,24 +90,34 @@ interface Release {
   serverZip: string
 }
 
-const devonlyIgnore = ignore().add(readDevonlyIgnore())
+let cachedDevonlyIgnore: ReturnType<typeof ignore> | undefined
+function getDevonlyIgnore() {
+  cachedDevonlyIgnore ??= ignore().add(readDevonlyIgnore())
+  return cachedDevonlyIgnore
+}
 
 /** Label of the step running right now — an abort message names it instead of leaving a bare error. */
 let currentStep = 'startup'
 
 // ─────────────────────────────────────────────────────────────────────────────
 
-p.intro('Let\'s cook a new release! 🍳')
-try {
-  await main()
+async function runCli() {
+  p.intro('Let\'s cook a new release! 🍳')
+  try {
+    await main()
+  }
+  catch (error) {
+    p.log.error(`Step "${currentStep}" failed:\n${formatError(error)}`)
+    if (!showStacks()) p.log.info('Re-run with DEBUG=1 to see stack traces.')
+    p.cancel('Release aborted.')
+    process.exit(1)
+  }
+  process.exit(0)
 }
-catch (error) {
-  p.log.error(`Step "${currentStep}" failed:\n${formatError(error)}`)
-  if (!showStacks()) p.log.info('Re-run with DEBUG=1 to see stack traces.')
-  p.cancel('Release aborted.')
-  process.exit(1)
+
+if (isDirectRun(import.meta.url)) {
+  void runCli()
 }
-process.exit(0)
 
 // ─────────────────────────────────────────────────────────────────────────────
 
@@ -126,9 +127,9 @@ async function main() {
   await step('changelog', () => runChangelog(release))
   await step('tag', () => createTag(release))
   await step('build zips', () => buildZips(release))
-  await step('sftp', () => runSFTP())
+  await step('sftp', () => runSFTP(release))
 
-  if (!await step('push tag', () => pushTag())) {
+  if (!await step('push tag', () => pushTag(release))) {
     p.outro('Finished without release.')
     return
   }
@@ -177,33 +178,15 @@ async function runChangelog(release: Release) {
     process.exit(0)
   }
 
+  await assertCleanWorkingTree()
+
   if (!await confirm('Generate Changelog?')) return
 
-  p.note('Updating version in files', '📝')
+  p.note('Updating version and changelog', '📝')
   await runAllLabeled({
-    [PATHS.versionTxt]: () => fs.writeFile(PATHS.versionTxt, release.version),
-
-    [PATHS.mainMenu]: () => replaceInFile({
-      files: PATHS.mainMenu,
-      from : /("version_num"\s*:\s*\{\s*"text"\s*:\s*")[^"]+"/,
-      to   : `$1${release.version}"`,
-    }),
-
-    [PATHS.manifest]: () => replaceInFile({
-      files: PATHS.manifest,
-      from : /(^ {2}"version"\s*:\s*")[^"]+("\s*,)/m,
-      to   : `$1${release.version}$2`,
-    }),
-
-    [PATHS.enderModpackCfg]: () => replaceInFile({
-      files: PATHS.enderModpackCfg,
-      from : /^(\s*S\s*:\s*"\[\d+\] Modpack Version"\s*=\s*).*$/m,
-      to   : `$1${release.version}`,
-    }),
-
-    [PATHS.serverSetupConfig]: () => updateServerSetupConfig(release),
-    [PATHS.modlist]          : () => cleanupModlist(),
-    [PATHS.changelogLatest]  : () => generateChangelog(PATHS.changelogLatest),
+    [PATHS.versionTxt]     : () => writeAndVerifyVersionTxt(release.version),
+    [PATHS.modlist]        : () => cleanupModlist(),
+    [PATHS.changelogLatest]: () => generateChangelog(PATHS.changelogLatest),
   })
 
   await noteUnignoredMods()
@@ -234,11 +217,7 @@ async function commitVersionBump() {
   await $$`code --wait ${PATHS.changelogLatest}`
 
   const filesToCommit = [
-    PATHS.mainMenu,
     PATHS.versionTxt,
-    PATHS.manifest,
-    PATHS.enderModpackCfg,
-    PATHS.serverSetupConfig,
     PATHS.changelogLatest,
     ...PATHS.skipWorktree,
   ]
@@ -290,36 +269,60 @@ async function createTag(release: Release) {
 }
 
 async function buildZips(release: Release) {
-  const existing = [release.zip, release.serverZip].filter(f => existsSync(f))
+  const artifacts = [release.zip, release.serverZip]
+  const existing = artifacts.filter(f => existsSync(f) && fs.statSync(f).size > 0)
 
-  if (existing.length) {
+  if (existing.length === artifacts.length) {
     p.log.info(`Already built:\n${existing.join('\n')}`)
     if (!await confirm('Rewrite old .zip files?')) return
 
-    await Promise.all([release.zip, release.serverZip].map(async f => fs.rm(f, { force: true })))
+    await Promise.all(artifacts.map(async f => fs.rm(f, { force: true })))
     p.note('Removed old zip files', '🪓 ')
   }
+  else if (existing.length) {
+    await Promise.all(existing.map(async f => fs.rm(f, { force: true })))
+  }
 
-  p.note(`Clearing tmp folder ${PATHS.tmpDir} ...`, '🪓 ')
+  p.note(`Clearing tmp folders ${PATHS.tmpDir}, ${PATHS.serverTmpDir} ...`, '🪓 ')
   try {
-    await fs.rm(PATHS.tmpDir, { recursive: true, force: true })
+    await Promise.all([
+      fs.rm(PATHS.tmpDir, { recursive: true, force: true }),
+      fs.rm(PATHS.serverTmpDir, { recursive: true, force: true }),
+    ])
   }
   catch (error) {
-    throw new Error(`Cannot remove TMP folder ${PATHS.tmpDir}: ${errMessage(error)}\n`
+    throw new Error(`Cannot remove TMP folders: ${errMessage(error)}\n`
       + '  Close anything holding files there (explorer, editor, MC instance) and retry.')
   }
 
   const tmpOverrides = resolve(PATHS.tmpDir, 'overrides/')
   await fs.mkdir(tmpOverrides, { recursive: true })
 
-  p.note('Cloning latest tag to tmpOverrides...', '👬 ')
+  const hasTag = Boolean(await revParse(release.version))
+  p.note(`Cloning ${hasTag ? release.version : 'HEAD (untagged)'} to tmpOverrides...`, '👬 ')
   const $tmp = $$({ cwd: tmpOverrides })
-  await $tmp`git clone --depth 1 ${`file://${resolve(process.cwd())}`} .`
+  if (hasTag)
+    await $tmp`git clone --depth 1 --branch ${release.version} ${`file://${resolve(process.cwd())}`} .`
+  else
+    await $tmp`git clone --depth 1 ${`file://${resolve(process.cwd())}`} .`
   await $tmp`git submodule init`
   await $tmp`git config submodule.mc-tools.update none`
   await $tmp`git submodule update -j8`
 
-  const cleansed = await cleanseClone(tmpOverrides)
+  const clonedVersion = (await fs.readFile(resolve(tmpOverrides, PATHS.versionTxt), 'utf8')).trim()
+  if (clonedVersion !== release.version) {
+    throw new Error(`${PATHS.versionTxt} in cloned ${hasTag ? `tag ${release.version}` : 'HEAD'} holds "${clonedVersion}" instead of "${release.version}".`)
+  }
+
+  // Stage server pack from the clean clone before cleanseClone deletes `server/`.
+  await fs.move(resolve(tmpOverrides, 'server'), PATHS.serverTmpDir)
+  await stampServerSetupConfigFile(
+    resolve(PATHS.serverTmpDir, 'server-setup-config.yaml'),
+    release.version,
+    resolve(tmpOverrides, RELAUNCHER_CONFIG)
+  )
+
+  const cleansed = await cleanseClone(tmpOverrides, release)
   p.note(cleansed.removed.length ? formatRemoveResult(cleansed) : 'Nothing to remove', '🧹 ')
 
   if (cleansed.failed.length) {
@@ -337,7 +340,9 @@ async function buildZips(release: Release) {
   await $$({ cwd: PATHS.tmpDir })`7z a -bso0 ${release.zip} .`
 
   p.note('Create server zip', '📥 ')
-  await $$({ cwd: 'server' })`7z a -bso0 ${release.serverZip} .`
+  await $$({ cwd: PATHS.serverTmpDir })`7z a -bso0 ${release.serverZip} .`
+
+  await assertArtifactsExist([release.zip, release.serverZip])
 }
 
 /**
@@ -357,25 +362,21 @@ async function checkShippedModList(manifestPath: string) {
   if (!await confirm('Build the zip anyway?')) process.exit(1)
 }
 
-/** Strip dev-only files from the fresh clone and hoist `manifest.json` out of `overrides/`. */
-async function cleanseClone(tmpOverrides: string): Promise<RemoveFilesResult> {
+/** Strip dev-only files from the fresh clone, stamp versioned configs, and hoist `manifest.json` out of `overrides/`. */
+async function cleanseClone(tmpOverrides: string, release: Release): Promise<RemoveFilesResult> {
   const s = p.spinner()
   s.start('⬅️ Cleanse and move manifest.json...')
   try {
-    const devonlyList = getIgnoredFiles(devonlyIgnore, { cwd: tmpOverrides })
+    const devonlyList = getIgnoredFiles(getDevonlyIgnore(), { cwd: tmpOverrides })
       .map(f => resolve(tmpOverrides, f))
 
     // Delete first, so the passes below never touch a file that is on its way out.
     const removeResult = removeFiles(devonlyList)
 
-    const tmpManifest = resolve(tmpOverrides, 'manifest.json')
     await Promise.all([
-      replaceInFile({
-        files: tmpManifest,
-        from : /"___name"\s*:\s*"((?:[^"\\]|\\.)*)"\s*,?/g,
-        to   : '',
-      })
-        .then(async () => fs.rename(tmpManifest, resolve(tmpOverrides, '../manifest.json'))),
+      stampManifestAndHoist(tmpOverrides, release.version),
+      stampMainMenu(resolve(tmpOverrides, PATHS.mainMenu), release.version),
+      stampEnderModpackCfg(resolve(tmpOverrides, PATHS.enderModpackCfg), release.version),
       cleanupBo3Files(tmpOverrides),
     ])
 
@@ -388,9 +389,9 @@ async function cleanseClone(tmpOverrides: string): Promise<RemoveFilesResult> {
   }
 }
 
-async function runSFTP() {
+async function runSFTP(release: Release) {
   try {
-    await manageSFTP(PATHS.serverSetupConfig)
+    await manageSFTP(PATHS.serverSetupConfig, release.version)
   }
   catch (error) {
     p.log.error(`SFTP step crashed: ${errMessage(error)}`)
@@ -400,7 +401,12 @@ async function runSFTP() {
 }
 
 /** @returns whether the tag is now on the remote — i.e. whether publishing is safe. */
-async function pushTag(): Promise<boolean> {
+async function pushTag(release: Release): Promise<boolean> {
+  if (!await revParse(release.version)) {
+    p.log.warn(`Tag ${release.version} does not exist locally — skipping push and publish.`)
+    return false
+  }
+
   if (!await confirm('Push tag?')) {
     p.log.warn('Tag stays local. `gh release create` would tag the remote default branch instead — skipping publish.')
     return false
@@ -519,7 +525,7 @@ async function promptText(
   return input?.trim() ?? ''
 }
 
-function makeRelease(version: string): Release {
+export function makeRelease(version: string): Release {
   const baseName = `E2E-Extended-${version}`
   const base     = resolve(PATHS.dist, baseName)
   return { version, baseName, zip: `${base}.zip`, serverZip: `${base}-server.zip` }
@@ -571,17 +577,127 @@ async function getGitHubRepo(): Promise<string> {
   return REPO
 }
 
-/** Rewrite everything version-dependent in the dedicated-server setup config. */
-async function updateServerSetupConfig(release: Release) {
-  const { warnings } = await patchServerSetupConfig([
-    {
-      key  : 'modpackUrl',
-      value: `https://github.com/${REPO}/releases/download/${release.version}/${release.baseName}.zip`,
-    },
-    ...cleanroomPatches(),
-  ])
+/** Fail loudly if any tracked files (outside `skipWorktree`) have uncommitted changes before tagging. */
+async function assertCleanWorkingTree() {
+  const status = await $q`git status --porcelain --untracked-files=no`.nothrow()
+  if (status.exitCode !== 0) return
 
-  for (const warning of warnings) p.log.warn(warning)
+  const dirty = status.stdout
+    .split(/\r?\n/)
+    .filter(line => line.length > 3)
+    .filter((line) => {
+      const file = line.slice(3).trim().replace(/^"(.*)"$/, '$1')
+      return !(PATHS.skipWorktree as readonly string[]).includes(file)
+    })
+
+  if (dirty.length) {
+    throw new Error(
+      `Working tree has uncommitted tracked changes (e.g. from pnpm dev):\n  ${dirty.join('\n  ')}\n`
+      + 'Commit or revert them before generating the changelog and tagging.'
+    )
+  }
+}
+
+/** Write `dev/version.txt` and verify the exact version is persisted. */
+async function writeAndVerifyVersionTxt(version: string) {
+  await fs.writeFile(PATHS.versionTxt, version, 'utf8')
+  const actual = (await fs.readFile(PATHS.versionTxt, 'utf8')).trim()
+  if (actual !== version) {
+    throw new Error(`Verification failed for ${PATHS.versionTxt}: expected "${version}", got "${actual}".`)
+  }
+}
+
+/** Fail loudly if any staged file still holds a unique sentinel placeholder. */
+function assertNoSentinelPlaceholders(content: string, filePath: string) {
+  if (content.includes(MODPACK_URL_PLACEHOLDER)) {
+    throw new Error(`Unresolved ${MODPACK_URL_PLACEHOLDER} placeholder remains in ${filePath}.`)
+  }
+}
+
+/** Stamp release version into staged `manifest.json`, strip `___name`, verify, and hoist to zip root. */
+export async function stampManifestAndHoist(tmpOverrides: string, version: string) {
+  const tmpManifest = resolve(tmpOverrides, PATHS.manifest)
+  const source = await fs.readFile(tmpManifest, 'utf8')
+  const matches = source.match(/^ {2}"version"\s*:/gm)
+  if (matches?.length !== 1) {
+    throw new Error(`Expected 1 "version" field in ${tmpManifest}, found ${matches?.length ?? 0}.`)
+  }
+
+  const stamped = source
+    .replace(/(^ {2}"version"\s*:\s*")[^"]*("\s*,)/m, `$1${version}$2`)
+    .replace(/"___name"\s*:\s*"(?:[^"\\]|\\.)*"\s*,|,\s*"___name"\s*:\s*"(?:[^"\\]|\\.)*"/g, '')
+  await fs.writeFile(tmpManifest, stamped, 'utf8')
+
+  const raw = await fs.readFile(tmpManifest, 'utf8')
+  assertNoSentinelPlaceholders(raw, tmpManifest)
+  const parsed = JSON.parse(raw) as { version?: unknown, files?: { ___name?: unknown }[] }
+  if (parsed.version !== version) {
+    throw new Error(`Verification failed for ${tmpManifest}: expected version "${version}", got ${JSON.stringify(parsed.version)}.`)
+  }
+  if (parsed.files?.some(f => '___name' in f)) {
+    throw new Error(`Verification failed for ${tmpManifest}: "___name" fields were not stripped.`)
+  }
+
+  await fs.rename(tmpManifest, resolve(tmpOverrides, '../manifest.json'))
+}
+
+/** Stamp release version into staged CustomMainMenu config without relying on JSON key order. */
+export async function stampMainMenu(filePath: string, version: string) {
+  const menu = JSON.parse(await fs.readFile(filePath, 'utf8')) as {
+    labels?: { version_num?: { text?: unknown } }
+  }
+  if (!menu.labels?.version_num || typeof menu.labels.version_num.text !== 'string') {
+    throw new Error(`Expected labels.version_num.text in ${filePath}.`)
+  }
+
+  menu.labels.version_num.text = version
+  await fs.writeFile(filePath, `${JSON.stringify(menu, null, 2)}\n`, 'utf8')
+
+  const raw = await fs.readFile(filePath, 'utf8')
+  assertNoSentinelPlaceholders(raw, filePath)
+  const verified = JSON.parse(raw) as { labels?: { version_num?: { text?: unknown } } }
+  if (verified.labels?.version_num?.text !== version) {
+    throw new Error(`Verification failed for ${filePath}: expected labels.version_num.text "${version}".`)
+  }
+}
+
+/** Stamp release version into staged EnderModpackTweaks config, preserving CRLF/LF. */
+export async function stampEnderModpackCfg(filePath: string, version: string) {
+  await replaceExactlyOnce(
+    filePath,
+    /^(\s*S\s*:\s*"\[\d+\] Modpack Version"\s*=\s*)[^\r\n]*/m,
+    `$1${version}`
+  )
+
+  const raw = await fs.readFile(filePath, 'utf8')
+  assertNoSentinelPlaceholders(raw, filePath)
+  const match = raw.match(/^\s*S\s*:\s*"\[\d+\] Modpack Version"\s*=\s*([^\r\n]*)/m)
+  if (match?.[1] !== version) {
+    throw new Error(`Verification failed for ${filePath}: expected Modpack Version "${version}", got "${match?.[1] ?? '<missing>'}".`)
+  }
+}
+
+async function replaceExactlyOnce(filePath: string, from: RegExp, to: string) {
+  const content = await fs.readFile(filePath, 'utf8')
+  const globalFlags = from.flags.includes('g') ? from.flags : `${from.flags}g`
+  const matches = content.match(new RegExp(from.source, globalFlags))
+  if (matches?.length !== 1) {
+    throw new Error(`Expected 1 match in ${filePath} for ${from}, found ${matches?.length ?? 0}.`)
+  }
+  await fs.writeFile(filePath, content.replace(from, to), 'utf8')
+}
+
+/** Verify built release archives exist and are non-empty before proceeding. */
+async function assertArtifactsExist(paths: string[]) {
+  for (const filePath of paths) {
+    if (!existsSync(filePath)) {
+      throw new Error(`Expected release artifact was not created: ${filePath}`)
+    }
+    const { size } = await fs.stat(filePath)
+    if (size === 0) {
+      throw new Error(`Release artifact is empty (0 bytes): ${filePath}`)
+    }
+  }
 }
 
 /** Drop dev-only mods from the crash-assistant modlist so it matches the shipped `mods/`. */
@@ -589,8 +705,9 @@ async function cleanupModlist() {
   // Crash Assistant writes this file with a UTF-8 BOM, which `JSON.parse` rejects.
   const raw      = (await fs.readFile(PATHS.modlist, 'utf8')).replace(/^\uFEFF/, '')
   const modlist  = JSON.parse(raw) as Record<string, unknown>
+  const devonly  = getDevonlyIgnore()
   const filtered = Object.fromEntries(
-    Object.entries(modlist).filter(([key]) => !devonlyIgnore.ignores(`mods/${key}`))
+    Object.entries(modlist).filter(([key]) => !devonly.ignores(`mods/${key}`))
   )
   await fs.writeFile(PATHS.modlist, JSON.stringify(filtered, null, 2))
 }
