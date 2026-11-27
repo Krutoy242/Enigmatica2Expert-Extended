@@ -171,3 +171,15 @@ zenClass MixinFabricatorRecipeManager {
     return ItemStackUtil.isCraftingEquivalent(lhs, rhs);
   }
 }
+
+/*
+Speed up Forestry Analyzer to process 1 individual per 5-tick poll
+after removing Requious Advanced Analyzer.
+*/
+#mixin { targets: 'forestry.core.tiles.TileAnalyzer' }
+zenClass MixinTileAnalyzer {
+  #mixin ModifyConstant { method: 'moveSpecimenToAnalyzeSlot', constant: { intValue: 125 } }
+  function speedUpAnalysis(value as int) as int {
+    return 1;
+  }
+}

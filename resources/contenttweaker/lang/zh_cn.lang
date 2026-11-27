@@ -675,7 +675,6 @@ e2ee.jei.transmuter_stone.title=嬗变师之石
 # --------------------------------------
 # Requious Fracto custom JEI categories
 # --------------------------------------
-requious.jei.recipe.adv_bee_analyzer=高级蜜蜂分析仪
 requious.jei.recipe.arboreal_extractor=树汁提取器
 requious.jei.recipe.barrel_milking=桶交互
 requious.jei.recipe.beacon_effects=信标效果
@@ -707,7 +706,6 @@ requious.jei.recipe.typewriter=打字机
 requious.jei.recipe.witch_water=巫水转化
 
 # Actually Requious Fracto blocks
-tile.adv_bee_analyzer.name=高级蜜蜂分析仪
 tile.infinity_furnace.name=无尽熔炉
 tile.replicator.name=§5复制机
 
