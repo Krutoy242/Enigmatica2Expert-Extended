@@ -2,7 +2,10 @@
 #loader mixin
 
 import mixin.CallbackInfo;
+import mixin.CallbackInfoReturnable;
 import native.com.lothrazar.cyclicmagic.block.autouser.TileEntityUser;
+import native.net.minecraft.entity.player.EntityPlayer;
+import native.net.minecraft.item.ItemStack;
 
 #mixin { targets: 'com.lothrazar.cyclicmagic.block.forester.TileEntityForester' }
 zenClass MixinTileEntityForester {
@@ -23,5 +26,21 @@ zenClass MixinTileEntityUser {
   function setInitialTickDelay(ci as CallbackInfo) as void {
     this0.tickDelay = TileEntityUser.MIN_SPEED;
     // this0.timer = this0.tickDelay;
+  }
+}
+
+/*
+Prevent Cyclic Sleeping Mat from force-setting respawn point or toggling spawn mode.
+*/
+#mixin { targets: 'com.lothrazar.cyclicmagic.item.sleep.ItemSleepingMat' }
+zenClass MixinItemSleepingMat {
+  #mixin Inject { method: 'isOn', at: { value: 'HEAD' }, cancellable: true }
+  function forceSpawnOff(stack as ItemStack, cir as CallbackInfoReturnable) as void {
+    cir.setReturnValue(false);
+  }
+
+  #mixin Inject { method: 'toggle', at: { value: 'HEAD' }, cancellable: true }
+  function disableSpawnToggle(player as EntityPlayer, stack as ItemStack, ci as CallbackInfo) as void {
+    ci.cancel();
   }
 }
