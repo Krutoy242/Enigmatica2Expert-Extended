@@ -7,7 +7,8 @@
 		"{q.thaumcraft.advanced_alchemical_construct.desc}"
 	],
 	dependencies: [
-		"6f49eb69"
+		"6f49eb69",
+		"2a1baf96"
 	],
 	tasks: [{
 		uid: "e9ca2f69",
@@ -37,7 +38,7 @@
 		uid: "8edcc3ab",
 		type: "item",
 		items: [{
-			item: "thaumcraft:smelter_basic"
+			item: "thaumadditions:mithminite_smelter"
 		}]
 	}],
 	rewards: [{
