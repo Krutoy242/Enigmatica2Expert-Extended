@@ -258,15 +258,6 @@ craft.make(<forestry:wax_cast>.withTag(utils.shiningTag(16579587) + { Unbreakabl
   '▲': <ore:dustMana>,                  // Mana Dust
 });
 
-// [Advanced Analyzer] from [Analyzer][+2]
-craft.remake(<requious:adv_bee_analyzer>, ['pretty',
-  'S t S',
-  'S A S'], {
-  'A': <forestry:analyzer>,            // Analyzer
-  'S': <forestry:crafting_material:6>, // Scented Paneling
-  't': <forestry:propolis:1>,          // Sticky Propolis
-});
-
 // Remake recipe, because original recipe cant actually accept any propolis (but shows any)
 craft.reshapeless(<forestry:bituminous_peat> * 8, 'PPPPrPPPP', {
   'r': <forestry:propolis:*>,

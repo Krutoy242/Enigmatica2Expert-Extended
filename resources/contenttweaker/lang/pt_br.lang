@@ -666,7 +666,6 @@ e2ee.jei.transmuter_stone.title=Transmuters Stone
 # --------------------------------------
 # Requious Fracto custom JEI categories
 # --------------------------------------
-requious.jei.recipe.adv_bee_analyzer=Advanced Analyzer
 requious.jei.recipe.arboreal_extractor=Arboreal Extractor
 requious.jei.recipe.barrel_milking=Ordenha em Barril
 requious.jei.recipe.beacon_effects=Efeitos de Beacon
@@ -698,7 +697,6 @@ requious.jei.recipe.typewriter=Typewriter
 requious.jei.recipe.witch_water=Witch Water
 
 # Actually Requious Fracto blocks
-tile.adv_bee_analyzer.name=Advanced Analyzer
 tile.infinity_furnace.name=Infinity Furnace
 tile.replicator.name=§5Replicator
 
