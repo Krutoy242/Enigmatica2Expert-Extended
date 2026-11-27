@@ -1,7 +1,10 @@
 [
 {"key": "ADVANCED_SMELTER","ops": [
   {"op": "remove",
-  "path": "meta"}
+  "path": "meta"},
+  {"op": "replace",
+  "path": "parents",
+  "value": ["RIFT_MANAGEMENT", "TAR_MITHMINITE_SMELTER"]}
 ]}
 
 ,{"key": "ARCANESPA", "ops":[
