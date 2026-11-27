@@ -4,6 +4,7 @@
 import native.crazypants.enderio.base.recipe.alloysmelter.AlloyRecipeManager;
 import native.crazypants.enderio.base.recipe.Recipe;
 import native.java.lang.Boolean;
+import native.java.lang.Float;
 
 /*
 Increase [Alloy Smelter] performance
@@ -49,5 +50,27 @@ zenClass MixinTankRecipeCategory {
   #}
   function registerTankRecipeCategory(instance as Boolean) as bool {
     return true;
+  }
+}
+
+/*
+Stop `machines.globalPowerMultiplier` (100x) from multiplying [Photovoltaic Cell] output.
+Per-tier RF/t values in `enderiomachines.cfg` are already pack-balanced, and
+`BlockItemSolarPanel` tooltips display those unmultiplied values directly.
+*/
+#mixin { targets: 'crazypants.enderio.machines.machine.solar.TileSolarPanel' }
+zenClass MixinTileSolarPanel {
+  #mixin Static
+  #mixin Redirect
+  #{
+  #  method: 'getEnergyPerTick(Lnet/minecraft/world/World;Lnet/minecraft/util/math/BlockPos;)I',
+  #  at: {
+  #    value: 'INVOKE',
+  #    target: 'Ljava/lang/Float;floatValue()F',
+  #    ordinal: 0
+  #  }
+  #}
+  function ignoreGlobalPowerMultiplier(instance as Float) as float {
+    return 1.0f;
   }
 }
