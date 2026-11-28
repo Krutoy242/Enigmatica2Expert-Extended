@@ -1,133 +1,43 @@
 ---
 name: quest
-description: Edit FTB Quests (.snbt) — tasks, rewards, descriptions, lang files. Load when modifying quest content.
+description: Edit FTB Quests (.snbt) tasks, rewards, chapters, and quest lang keys under config/ftbquests/ and resources/ftbquests/lang/.
 ---
 
-## Quest file locations
+## File locations
 
-| What | Path |
-|------|------|
-| Quest definitions | `config/ftbquests/normal/chapters/<chapter>/<quest>.snbt` |
-| Chapter index | `config/ftbquests/normal/chapters/index.snbt` |
-| Reward tables | `config/ftbquests/normal/reward_tables/<uid>.snbt` |
-| Reward table index | `config/ftbquests/normal/reward_tables/index.snbt` |
-| Lang (EN) | `resources/ftbquests/lang/en_us.lang` |
-| Lang (RU) | `resources/ftbquests/lang/ru_ru.lang` |
-| Lang (ZH) | `resources/ftbquests/lang/zh_cn.lang` |
+- Quests: `config/ftbquests/normal/chapters/<chapter>/<quest>.snbt` (`index.snbt` for chapter order).
+- Reward tables: `config/ftbquests/normal/reward_tables/<uid>.snbt` (`index.snbt` = 0-based index for `choice` rewards).
+- Lang: `resources/ftbquests/lang/*.lang` is generated. `pnpm dev:ftbq_cleanup` converts new plain-text quest fields into `{q.*}` keys (the text is written into **every** locale, so re-wording a quest wipes its translations), keeps `{e2ee.reward.*}` table titles and `ftbquests.*` GUI keys, drops the rest, then sorts. It never langifies a plain-text reward-table `title` — wrap it in `{e2ee.reward.<table uid>}` by hand first.
+- Dynamic runtime keys (`{q.zs.*}`): `scripts/mods/ftbquests/lang.zs` (writes to client `I18n` directly because `game.setLocalization()` does not reach FTBQuests).
 
-## Quest SNBT structure
+## Quest SNBT schema
 
 ```snbt
 {
-  title: "{q.mod.quest.name}",       // optional — auto from first task item if missing
-  icon: "mod:item",                   // optional
-  x: 0.0d, y: 0.0d,                 // required — position on chapter map
-  shape: "square",                    // optional
-  size: 0.75d,                        // optional
-  optional: 1b,                       // optional
-  hide_dependency_lines: 1b,          // optional
-  disable_toast: 1b,                  // optional
-  can_repeat: 1b,                     // optional
-  text: ["{q.mod.quest.desc}"],       // required
-  dependencies: ["<uid>"],            // optional
-  tasks: [{ uid, type, items, ... }],
-  rewards: [{ uid, type, ... }]
+  title: "{q.mod.quest.name}",  // optional (defaults to first task item)
+  icon: "mod:item",              // optional
+  x: 0.0d, y: 0.0d,             // required
+  shape: "square", size: 0.75d, optional: 1b, hide_dependency_lines: 1b, disable_toast: 1b, can_repeat: 1b,
+  text: ["{q.mod.quest.desc}"], // required
+  dependencies: ["<uid>"],
+  tasks: [{
+    uid: "8hexchars", type: "item",
+    items: [{ item: "mod:item 1 meta" }], // or { id: "mod:item", Count: 1b, Damage: 0s, tag: {...} }; array = OR
+    count: 1L, consume_items: 0b, ignore_damage: 1b, ignore_nbt: 1b, only_from_crafting: 0b, partial_results: 1b
+  }],
+  rewards: [ /* unique 8-char hex uid per entry */ ]
 }
 ```
 
-### Task types
+## Reward types
 
-**Item task** (most common):
-```snbt
-{
-  uid: "8hexchars",
-  type: "item",
-  items: [{ item: "mod:item", count: 1 }],  // flat string or {id, tag, Count}
-  count: 1L,                                  // total count across all items
-  consume_items: 0b,
-  ignore_damage: 1b,
-  ignore_nbt: 1b,
-  only_from_crafting: 0b,
-  partial_results: 1b
-}
-```
-Items can be a flat string `"mod:item 1 meta"` or an object `{id:"mod:item", Damage:0s, Count:1b, tag:{...}}`.
-Multiple items in the array = any of them counts.
+- **Item:** `{ uid: "...", type: "item", item: "mod:item", count: 1 }`
+- **Loot crate (custom):** `{ uid: "...", type: "custom", title: "{e2ee.quest.<type>}", icon: { id: "ftbquests:lootcrate", tag: { type: "<type>" } }, tags: ["loot"] }` (check existing quests or `resources/ftbquests/lang/` for valid `<type>` values).
+- **Auto-invisible scripted reward:** `type: "custom"`, `auto: "invisible"`, `team_reward: 1b`, omit `icon` (handled in `scripts/mods/ftbquests/custom_rewards.zs`).
+- **Choice:** `{ uid: "...", type: "choice", table: <0-based index in reward_tables/index.snbt> }`
+- **XP:** `{ uid: "...", type: "xp_levels", xp_levels: 50 }`
 
-### Reward types
+## Lang & commits
 
-**Item reward:**
-```snbt
-{ uid: "8hexchars", type: "item", item: "mod:item", count: 1 }
-```
-
-**Custom reward** (loot crate or invisible/scripted):
-```snbt
-{ uid: "8hexchars", type: "custom", title: "{e2ee.quest.rare}", icon: { id: "ftbquests:lootcrate", tag: { type: "rare" } }, tags: ["loot"] }
-```
-Auto-invisible: add `auto: "invisible"`, `team_reward: 1b`, omit icon.
-Available rarities: `common`, `uncommon`, `rare`, `legendary`, `mythic`, `decor`, `food`, `generators`, `materials`, `storage`.
-
-**Choice reward** (pick from reward table):
-```snbt
-{ uid: "8hexchars", type: "choice", table: <index> }
-```
-Table index is 0-based position in `reward_tables/index.snbt`.
-
-**XP reward:**
-```snbt
-{ uid: "8hexchars", type: "xp_levels", xp_levels: 50 }
-```
-
-### Multi-task / multi-reward
-
-Simply add more objects to the `tasks: []` / `rewards: []` array. Each needs a unique 8-char hex `uid`.
-
-## Lang key pattern
-
-- Quest name: `q.<mod>.<quest>.name`
-- Quest desc: `q.<mod>.<quest>.desc`
-- Custom reward title: `{e2ee.quest.<rarity>}`
-- Use `§` color codes (`§6`, `§c`, `§a`, `§r`, etc.) and `\n` for line breaks in lang values.
-
-## Common tasks
-
-### Add a task item to a quest
-1. Find quest by item ID or lang key
-2. Add a new `{uid, type:"item", items:[{item:"..."}]}` to the `tasks` array
-3. Use a unique 8-char hex uid (quest filename without `.snbt` works)
-
-### Change reward type
-Replace the reward object. For table→custom, replace `{type:"choice", table:N}` with `{type:"custom", title:"{e2ee.quest.rare}", icon:{id:"ftbquests:lootcrate", tag:{type:"rare"}}, tags:["loot"]}`.
-
-### Update quest description
-1. Change the lang file entry for `q.<mod>.<quest>.desc` in all 3 lang files
-2. Use `\n\n` for paragraph breaks, `§` for color
-
-### Add a quest reward where none exists
-Append `rewards: [{...}]` after the `tasks` array (before closing `}`).
-
-## Committing quest changes
-
-**Format:** `<type>(quest): 📖<description>`
-- Types: `fix`, `feat`, `chore`, `refactor`
-- Item names in `[]`: `[Thermal Centrifuge][Induction Furnace]`
-
-**Before commit — check emoji for the file:**
-```sh
-git log -n 5 --pretty=format:%B -- path/to/file
-```
-
-**Body (optional):** one sentence explaining *why*, aimed at players.
-
-**Staging lang files selectively** (only quest-related lines):
-```sh
-printf 'y\ny\nn\n' | git add -p resources/ftbquests/lang/en_us.lang
-```
-
-## Item format reference
-
-- Flat string: `"mod:item <count> <meta>"` e.g. `"ic2:te 1 52"`, `"ic2:upgrade 1 3"`
-- Object: `{ id: "mod:item", Count: 1b, Damage: 0s, tag: { ... } }`
-
-Find item names via JEI dumps or grep existing quests.
+- Key pattern: `q.<mod>.<quest>.name`, `q.<mod>.<quest>.desc`, `{e2ee.quest.<type>}`; use `§` color codes and literal `\n`.
+- Follow `.agents/AGENTS.md` for commits. `git add -p` is interactive and stalls an agent shell, so stage by path (`git add resources/ftbquests/lang/en_us.lang`) or use `GIT_SEQUENCE_EDITOR=true`-style non-interactive staging instead.

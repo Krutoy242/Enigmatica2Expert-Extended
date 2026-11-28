@@ -1,36 +1,15 @@
 ---
 name: cofh-world
-description: Applying and verifying changes in the CofhWorld mod's world generation configuration. Use this to verify the integrity of the CofhWorld mod's world generation configuration by comparing logs from debug.log.
+description: Edit and verify CoFH World generation JSONs in config/cofh/world/ by diffing [CoFH World] blocks in logs/debug.log.
 ---
 
-# CofhWorld Tweaker
+## Workflow
 
-This skill helps manage the CoFH World mod's world generation configurations, providing integrity verification and change comparison.
-
-## Core Features
-
-### Integrity Check
-
-Allows you to extract world generation data from `logs/debug.log` and compare it with the previous run. This is useful for confirming that your changes in JSON configs have been applied correctly and haven't caused unexpected shifts in generator registration.
-
-**How to use:**
-
-Execute the check script:
-
-```bash
-node check_integrity.cjs
-```
-
-**What this tool does:**
-1. Looks for `logs/debug.log`.
-2. Extracts all lines tagged with `[CoFH World]`.
-3. Saves the result to `config/cofh/world/~cofh-worldgen-YY-MM-DD-HH-MM-SS.log`.
-4. Compares the new file with the previously created log in the same folder.
-5. Outputs the differences (via `diff`), if any.
-
-## Recommended Workflow
-
-1. Make changes to the JSON files in `config/cofh/world/`.
-2. Reload changes in game by calling command `/cofhworld reload`.
-3. Run the integrity check tool.
-4. Analyze the `diff` output. If you added a new resource, you should only see its addition. If existing resources have changed their order or parameters without your knowledge — it's a sign of an error in the configs.
+1. Edit JSON files in `config/cofh/world/` (schema: `.vscode/cofhworld.schema.json`).
+2. Reload in-game: `/cofhworld reload` (via `test-mc`).
+3. Run integrity diff from repo root:
+   ```bash
+   node .agents/skills/cofh-world/scripts/check_integrity.cjs [prevLog]
+   ```
+   Extracts the last `[CoFH World]` block from `logs/debug.log` to `config/cofh/world/~cofh-worldgen-*.log` and diffs against the previous log (or `[prevLog]`, an existing file: a path, or a bare filename inside `config/cofh/world/`; a mistyped one aborts before anything is written). No `[CoFH World]` block in `debug.log` is an error, not an empty diff, and a git that cannot compare is reported as a failure rather than `No differences found.`.
+4. Verify only intended generators changed — unexpected reordering or parameter shifts indicate broken JSON config.
