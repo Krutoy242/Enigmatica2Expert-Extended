@@ -20,7 +20,7 @@
     "dev:modlist": "mctools-modlist --old=../E2E-unchanged/minecraftinstance.json --verbose --ignore=dev/.devonly.ignore --template=dev/tools/modlist_template.md --sort=addonID",
     "dev:tcon": "mctools-tcon --default=dev/default_configs/tweakersconstruct.cfg --tweaks=dev/tools/tcon/tweaks --save=dev/tools/tcon/stats",
     "dev": "tsx dev/build/run-dev.ts",
-    "mc-cmd": "tsx .agents/skills/test-mc/run-cmd.ts",
+    "mc": "tsx mc-tools/packages/agent/src/cli.ts",
     "mc-profile": "tsx .agents/skills/test-mc/profile.ts",
     "mod-source": "tsx mc-tools/packages/source/src/cli.ts",
     "zsfind": "tsx mc-tools/packages/zsfind/src/cli.ts",
@@ -31,8 +31,8 @@
     "server:errors": "mctools-errors --config=dev/tools/mct-errors-config.yml --log=\"~server/logs/debug.log\"",
     "tellme-prune": "tsx dev/tellme-prune.ts",
     "tips:sync": "tsx dev/hooks/tips.ts",
-    "ct-syntax": "bash -c \"tsx .agents/skills/test-mc/run-cmd.ts 'ct clean' 'ct syntax' && ! rg '\\\\[(ERROR|FATAL|WARNING)\\\\]' crafttweaker.log\"",
-    "ct-reload": "bash -c \"if tsx .agents/skills/test-mc/run-cmd.ts 'ct clean' 'ct syntax' && ! rg '\\\\[(ERROR|FATAL|WARNING)\\\\]' crafttweaker.log; then tsx .agents/skills/test-mc/run-cmd.ts 'ct reload' && ! rg '\\\\[(ERROR|FATAL|WARNING)\\\\]' crafttweaker.log -A 40; else echo ':: /ct reload blocked - fix syntax errors first' >&2; exit 1; fi\""
+    "ct-syntax": "tsx mc-tools/packages/agent/src/cli.ts zs check",
+    "ct-reload": "tsx mc-tools/packages/agent/src/cli.ts zs reload"
   },
   "dependencies": {
     "cheerio": "^1.2.0",
@@ -45,6 +45,7 @@
     "@antfu/eslint-config": "^8.2.0",
     "@clack/prompts": "^1.2.0",
     "@conventional-changelog/git-client": "^2.7.0",
+    "@mctools/agent": "workspace:*",
     "@mctools/errors": "workspace:*",
     "@mctools/eslint-plugin-zs": "workspace:*",
     "@mctools/format": "workspace:*",

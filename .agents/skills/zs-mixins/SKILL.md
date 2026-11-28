@@ -1,156 +1,58 @@
 ---
 name: zs-mixins
-description: Write/edit ZenUtils bytecode mixins in scripts/mixin/. Load when editing "#loader mixin" scripts or patching Java classes. Do NOT load for recipe tweaks — use "zs" skill instead.
+description: Write/edit ZenUtils bytecode mixins (#loader mixin) in scripts/mixin/ to patch mod Java classes. Do NOT load for normal scripts or recipes — use zs instead.
 ---
 
-## What & when
+## Structure & conventions
 
-`#loader mixin` scripts in `scripts/mixin/` compile to Mixin classes and patch target Java classes at runtime. Use them to change hardcoded constants, redirect method calls, or inject behavior. Not reloadable.
+- `#loader mixin` scripts live in `scripts/mixin/<mod>.zs` (or subfolders). **Not reloadable.**
+- Shared bridges: `scripts/mixin/<mod>/shared.zs` (or `cases/`, `common/`).
+- Always guard with `#modloaded <modid>` (and `#sideonly client` for client-only targets). Name classes `Mixin<TargetClassName>`, comment **why** above each class, and use `// NO-OP` for empty `Overwrite` bodies.
 
-## File structure
+## Gotchas
 
-- One file per mod: `scripts/mixin/<mod>.zs` (or sub-folders for families, e.g. `thaumcraft/`).
-- `scripts/mixin/cases/`, `scripts/mixin/common/` — shared bridge helpers.
-- `scripts/mixin/<mod>/shared.zs` — per-mod `zenClass Op` bridge for cross-loader data sharing.
+- **Unavailable here:** `mods.zenutils.*` helpers and `crafttweaker.*` types — all types are native (follow `zs` casting rules: right-hand by default, left-hand only to mutate a returned `List` in place).
+- **`this0`:** already typed as the single target class (including private/protected/inherited members) — do **not** cast `this0` to its own target type. With 2+ `targets`, `this0` does not exist (take the instance from a parameter). For static members, use `#mixin Shadow`.
+- **Nested targets:** must use binary `$` names (`Outer$Inner`); `.` logs a WARNING, degrades `this0` to `Object`, and silently skips the mixin.
+- **Silent stubs:** a script error injects a stub that NPEs at first call — verify with `pnpm mc zs check` or check `crafttweaker.log` for `[ERROR]`.
+- **Fast boot check:** mixin loading finishes ~20s into boot (`MixinZS loaded.` in `logs/debug.log`).
+- **Exposing private members:** unannotated methods in a mixin `zenClass` are injected directly into the target class so normal scripts can call them.
 
-### Gotchas
+## Syntax
 
-- `#sideonly client` — for client-only targets.
-- helpers are Unavailable in `#loader mixin` scripts:
-  * Helpers from zenutils, eg `mods.zenutils.*`
-  * Crafttweaker types, eg `crafttweaker.item.IItemStack`
-- Every type here is native, so cast on the right (`val self = this0 as Target;`) — see "Cast on the right by default" in the `zs` skill.
-- Left-cast exception: a list you mutate in place — `val result as [T] = cir.getReturnValue();` (see `jer.zs`) — since a right cast can hand you a detached copy.
-- `this0` is already typed as the target (inherited members included), so casting it to that same type is redundant.
-- Nested targets need the binary name (`Outer$Inner`); a `.` only logs a WARNING, `this0` degrades to `Object` and the mixin never applies.
-- Two or more `targets` means no `this0` at all — take the instance from an injected parameter instead.
-- A script error doesn't abort the mixin — it is injected as a stub that NPEs when first called, so check `crafttweaker.log` for `[ERROR]`.
-- The mixin phase ends ~20s into boot (`MixinZS loaded.` in `logs/debug.log`) — watch for it instead of waiting for a full load.
-
-## Target syntax
+`#mixin` annotations are preprocessors — **no blank lines** between `#mixin`, optional `#{ ... #}` block, and the method/field. Gson lenient JSON (unquoted keys, single quotes, `//`, `=`/`=>`, `;`) — **trailing commas are rejected**. Full reference: `~docs/ZenUtils.wiki/ZenExpansion/Mixin.md`.
 
 ```zs
-/*
-  Why this mixin required.
-*/
-#mixin {targets: 'com.example.package.TargetClass'}
-zenClass MixinTargetClass { ... }
-```
-
-- Multiple targets: `targets: ['pkg.A', 'pkg.B']`
-- Class name convention: `Mixin<TargetClassName>`.
-- Inside methods, `this0` is the target instance (cast to target type). For static targets, shadow static fields instead.
-- Keep related mixins for one mod in one file.
-- Always use `#modloaded` so files are skipped silently if the mod is absent.
-- Comment the **why** above each mixin class.
-- Use `// NO-OP` for empty `Overwrite` bodies.
-- Primitive collections only ZS-styled: `[int]` for a List (mutable), `int[]` for array (immutable)
-
-## Annotation syntax
-
-Annotations are preprocessors. The `#mixin` line, optional JSON block, and the function/field must be adjacent — **no blank lines** between them.
-
-**Single-line**
-```zs
-#mixin ModifyConstant {method: 'getMaxEnergy', constant: {intValue: 10000}}
-function buff(value as int) as int { return 20000000; }
-```
-
-**Multi-line**
-```zs
-#mixin ModifyConstant
-#{
-#    method: 'getMaxEnergy',
-#    constant: {intValue: 10000}
-#}
-function buff(value as int) as int { return 20000000; }
-```
-
-**Static method:**
-```zs
-#mixin Static
-#mixin ModifyConstant {method: '<clinit>', constant: {intValue: 41472}}
-function buffStorage(value as int) as int { return 2000000000; }
-```
-
-### JSON leniency
-
-Parsed by Gson lenient mode. Supports unquoted keys, single-quoted strings, `//` comments, `=` / `=>` instead of `:`, `;` instead of `,`. **Trailing commas are rejected** (`[1,2,]`).
-
-## Common annotations
-
-- **Base Mixin**: `Inject`, `ModifyConstant`, `ModifyVariable`, `ModifyArg`, `Redirect`, `Overwrite`, `Shadow`, `Accessor`, `Static`, `Final`, `Slice`.
-- **MixinExtras**: `WrapOperation`, `ModifyExpressionValue`, `ModifyReturnValue`, `WrapWithCondition`, `WrapMethod`.
-- **Targeting sugar**: `Definition`, `Expression`, `Local`, `Share`, `Cancellable`, `SugarBridge`.
-
-## Types & callbacks
-
-| Type | Use |
-|---|---|
-| `mixin.CallbackInfo` | `Inject` cancellation (`ci.cancel()`). |
-| `mixin.CallbackInfoReturnable` | `Inject` + capture/set return value. |
-| `mixin.Operation` | `WrapOperation` / `WrapMethod` to call original (`original.call(...)`). |
-
-`Local` with `ref: true` uses a **1-length array** as `LocalRef<T>`:
-```zs
-#mixin WrapOperation {method: "doInit", at: {value: "INVOKE", target: "…"}}
-#mixin Local {parameter: -1, ref: true}
-function myHook(manager as ISqueezerManager, op as mixin.Operation, localVar as ItemRegistryCore[]) as void {
-    op.call(manager);
-    localVar[0] = null; // set
+#mixin { targets: 'com.example.Target' } // or targets: ['pkg.A', 'pkg.B']
+zenClass MixinTarget {
+  #mixin Static
+  #mixin ModifyConstant
+  #{
+  #  method: '<clinit>',
+  #  constant: { intValue: 41472 }
+  #}
+  function buff(value as int) as int { return 2000000000; }
 }
 ```
 
-### Cross-loader bridge
+- **Callbacks:** `mixin.CallbackInfo` (`ci.cancel()`), `mixin.CallbackInfoReturnable` (`getReturnValue()` returns `Object` → cast), `mixin.Operation` (`original.call(...)` returns `Object` → cast).
+- **Parameter annotations (`Local`, `Share`, `Cancellable`):** `parameter` defaults to `-1` (last). `Local` with `ref: true` uses a 1-length array (`T[]`, read/write `[0]`). Because ZS drops parameter names, set explicit `ordinal`/`index`/`name` (or `argsOnly: true`) if implicit lookup fails.
 
-**Purpose**:
-1. Inject mixin code on early game load stage.
-2. Reference mixin to a static function.
-3. Replace function inside `#reloadable` script (allow reload code without restarting game).
+## Cross-loader bridge (for `#reloadable` logic)
 
-`mixin.zs`:
-```zs
-    // inside mixin class method body
-    scripts.mixin.modname.shared.Op.action(1);
-    // ...
-```
+Keep the mixin hook thin and delegate to a static function field on `zenClass Op` in `shared.zs` (`#loader mixin`), then assign the implementation inside a `#reloadable` script.
 
-`shared.zs`:
-```zs
-#loader mixin
+## Discovering bytecode targets
 
-zenClass Op {
-  static action as function(int)void;
-}
-```
+ZenUtils hardcodes `remap = false`: `method` and `at.target` must match **bytecode (SRG/obf)** names (method bodies can still use MCP names). Two different needs, two different tools:
 
-`reloadable.zs`:
-```zs
-#reloadable
+- **Pre-mixin source** of a mod as shipped — `pnpm mod-source <modid>` (see `zs`), or `javap -p -c -cp 'mods/mod.jar' com.example.ClassName` (`-p` matters: Mixin targets are often `private`).
+- **Post-mixin bytecode** — what the mixins on this machine actually produced — only exists in `.mixin.out/class/`, which Mixin writes when class export is on.
 
-scripts.mixin.modname.shared.Op.action
-  = function(val as int) as void {
-    ...
-  };
-```
-
-## Discovering targets
-
-ZenUtils hard-codes Mixin remap to `false`; `method` / `at.target` must match bytecode names (obfuscated).
-
-Decompile:
 ```bash
-# whole jar
-java -jar cfr-0.152.jar --outputdir ./~cfr_out 'mods/mod-name.jar'
-
-# single class
-java -jar cfr-0.152.jar 'mods/mod-name.jar' --jarfilter 'com.example.package.YourClassName'
-
-# bytecode
-javap -c -cp 'mods/mod-name.jar' com.example.package.ClassName
+javap -p -c -cp 'mods/mod.jar' com.example.ClassName
+bash .agents/skills/zs-mixins/decomp-mixin.sh .mixin.out/class/path/Target.class
+bash .agents/skills/zs-mixins/decomp-mixin.sh --force .mixin.out/class/path/Target.class
 ```
 
-**Decompile `.mixin.out` class — run from project root**:
-```bash
-./.agents/skills/zs-mixins/decomp-mixin.sh .mixin.out/class/path/to/TargetClass.class
-```
+`decomp-mixin.sh` uses the first `cfr*.jar` in the instance root (override with `$CFR_JAR`; a set-but-unresolvable `$CFR_JAR` is an error), prints the source, caches it as `<Class>.java` next to the `.class`, and re-decompiles only when the class is newer — `--force` skips that check, which is what a same-second rewrite or an older `.class` extracted from a jar needs.
