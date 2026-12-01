@@ -31,6 +31,8 @@ zenClass MixinModuleFluids {
 /*
 Remove default no-fermentated recipe flood
 for better performance and less HEI junk.
+Also reject every Biomass recipe except [Plantball] and [Bio Chaff]
+so only the reworked recipes reach the tank fluid filters.
 */
 #mixin { targets: 'forestry.factory.recipes.FermenterRecipeManager' }
 zenClass MixinFermenterRecipeManager {
@@ -43,7 +45,36 @@ zenClass MixinFermenterRecipeManager {
   function removeRecipe(recipe as IFermenterRecipe, cir as CallbackInfoReturnable) as void {
     if (recipe.fermentationValue <= 0) {
       cir.setReturnValue(false);
+      return;
     }
+
+    val output = recipe.output;
+    if (isNull(output) || output.getName() != 'biomass') return;
+
+    val resource = recipe.resource;
+    if (isNull(resource) || resource.isEmpty()) {
+      cir.setReturnValue(false);
+      return;
+    }
+
+    val item = resource.getItem();
+    val id = isNull(item) ? '' : item.getRegistryName().toString();
+    val meta = resource.getMetadata();
+    if (id == 'ic2:crafting' && (meta == 20 || meta == 21)) return;
+
+    cir.setReturnValue(false);
+  }
+}
+
+/*
+Buffer three full operations of [Bio Chaff] in Honey (10,000 mB each)
+so an unpiped product tank does not stall the Fermenter.
+*/
+#mixin { targets: 'forestry.factory.tiles.TileFermenter' }
+zenClass MixinTileFermenter {
+  #mixin ModifyConstant { method: '<init>', constant: { intValue: 10000, ordinal: 1 } }
+  function increaseProductTank(value as int) as int {
+    return 32000;
   }
 }
 
@@ -181,5 +212,20 @@ zenClass MixinTileAnalyzer {
   #mixin ModifyConstant { method: 'moveSpecimenToAnalyzeSlot', constant: { intValue: 125 } }
   function speedUpAnalysis(value as int) as int {
     return 1;
+  }
+}
+
+/*
+Allow NBT enchantment glint ({ ench: [...] }) on Forestry genetic items,
+so JEI preview saplings can carry Random Things enchantmentColor tints.
+ItemGE#hasEffect normally ignores NBT and only asks the species.
+*/
+#mixin { targets: 'forestry.core.genetics.ItemGE' }
+zenClass MixinItemGE {
+  #mixin ModifyReturnValue { method: 'func_77636_d', at: { value: 'RETURN' } }
+  function allowEnchantmentGlint(orig as bool, stack as ItemStack) as bool {
+    if (orig) return true;
+    if (stack.isEmpty() || !stack.hasTagCompound()) return false;
+    return stack.getTagCompound().getTagList('ench', 10).tagCount() > 0;
   }
 }
