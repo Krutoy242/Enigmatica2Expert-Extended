@@ -29,8 +29,8 @@ Object.entries(
   'rocketfuel'  : [1000, 240000],
   'diesel'      : [6857, 8750],
   'biodiesel'   : [9600, 6250],
-  'biomass'     : [9600, 6250],
   'oil'         : [24000, 2500],
+  'biomass'     : [24000, 2500],
 /**/
 } as int[][string]$orderly {
   val consumption = arr[0];

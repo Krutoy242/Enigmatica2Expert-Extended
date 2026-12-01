@@ -108,21 +108,21 @@ recipes.addShaped('Thermionic Fabricator',
 recipes.remove(<forestry:ingot_bronze>);
 
 // More Fermenter compat
+// Output is 1000 * (item points + fluid points): Plantball 2, Bio Chaff 3.
 val FermenterFluid = {
-  <liquid:wildberryjuice>: 1.26,
-  <liquid:ironberryjuice>: 1.00,
-  <liquid:grapejuice>    : 1.50,
-  <liquid:applejuice>    : 1.50,
-  <liquid:for.honey>     : 1.50,
-  <liquid:honey>         : 1.50,
-  <liquid:water>         : 1.00,
+  <liquid:water>         : 0.0,
+  <liquid:juice>         : 5.0,
+  <liquid:applejuice>    : 5.0,
+  <liquid:grapejuice>    : 5.0,
+  <liquid:wildberryjuice>: 5.0,
+  <liquid:ironberryjuice>: 5.0,
+  <liquid:for.honey>     : 7.0,
+  <liquid:honey>         : 7.0,
 } as float[ILiquidStack]$orderly;
 
-for liquid, ratio in FermenterFluid {
-  // Most vanilla plants replacement
-  mods.forestry.Fermenter.addRecipe(<liquid:biomass>, <harvestcraft:oliveoilitem>, liquid, 60, ratio); // was ~50
-  mods.forestry.Fermenter.addRecipe(<liquid:biomass>, <ic2:crafting:20>, liquid, 1000, ratio); // Was 450
-  mods.forestry.Fermenter.addRecipe(<liquid:biomass>, <ic2:crafting:21>, liquid, 1500, ratio); // Was 450
+for liquid, fluidPoints in FermenterFluid {
+  mods.forestry.Fermenter.addRecipe(<liquid:biomass>, <ic2:crafting:20>, liquid, 1000, 2.0 + fluidPoints);
+  mods.forestry.Fermenter.addRecipe(<liquid:biomass>, <ic2:crafting:21>, liquid, 1000, 3.0 + fluidPoints);
 }
 
 // Make melons give fruit juice
