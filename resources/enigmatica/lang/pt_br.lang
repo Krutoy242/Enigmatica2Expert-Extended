@@ -1,0 +1,5 @@
+#PARSE_ESCAPES
+e2ee.book.landing=Este livro contém $(l)conhecimentos úteis/$ sobre o modpack.$(br)$(br)$(#0099aa)Segure este livro na mão e suba até a altura de 257 blocos para visitar o mundo Void./$
+e2ee.book.subtitle=EXTENDED
+e2ee.menu.bug_reports=Reportar Bugs
+e2ee.menu.languages=Idiomas

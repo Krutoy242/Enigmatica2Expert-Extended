@@ -1,3 +1,4 @@
+#PARSE_ESCAPES
 ################################################################
 # Just everything dumped mindlessly
 # 
@@ -1982,3 +1983,7 @@ tile.xnet.antenna_dish.name=Антенная тарелка
 tile.xnet.redstone_proxy_upd.name=Redstone Proxy (обновление)
 tile.xnet.wireless_router.name=Беспроводной маршрутизатор
 item.zerocore:debugtool.name=Инструмент отладки
+e2ee.book.landing=Эта книга содержит $(l)полезные сведения/$ о сборке.$(br)$(br)$(#0099aa)Возьмите эту книгу в руку и поднимитесь на высоту 257 блоков, чтобы попасть в мир Пустоты./$
+e2ee.book.subtitle=РАСШИРЕННОЕ ИЗДАНИЕ
+e2ee.menu.bug_reports=Сообщить об ошибке
+e2ee.menu.languages=Языки
