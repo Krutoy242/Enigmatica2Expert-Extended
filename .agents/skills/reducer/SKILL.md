@@ -7,10 +7,10 @@ CLI via `pnpm reducer <cmd>` (full flags/subcommands: `pnpm reducer --help`; `-y
 
 ## Agent loop
 
-- `pnpm reducer restart --detach` recreates `TEST_E2EE_FLAT` fresh (flat, Survival, Normal, `doMobSpawning=false`, commands on) unless `--world <name>`, `--no-recreate`, or `--menu` is passed.
-- `pnpm reducer ready --wait` blocks until a live player settles 2s in-world (`--menu`/`-M` waits for main menu and rejects in-world states).
-- Fast reduced boot (~40s): `--only "cleanroom-relauncher" "Fugue" "e2ee-agent" "Mod A"`; Scalar/Fugue `B:DISABLE_PATCH_MOD_CHECK` is flipped and auto-restored.
-- Blocking `restart` reports `LOAD ✔/✗` (exit code) and `SCRIPTS ✔/⚠` (fail with `--strict`), waits up to 15 min (`REDUCER_MONITOR_*`), and stalls fast if `debug.log` stops writing for 45s+.
+- Prefer blocking `pnpm reducer restart` (recreates `TEST_E2EE_FLAT` fresh unless `--world`, `--no-recreate`, or `--menu` is passed); use `--detach` + `pnpm reducer ready --wait` only when doing parallel work during boot.
+- Fast reduced boot (~2 min to in-world for 4 mods: `cleanroom-relauncher`, `Fugue`, `e2ee-agent`, one test mod): `--only "cleanroom-relauncher" "Fugue" "e2ee-agent" "Mod A"` — or use `--full --disable A B` to enable everything else (`--disable`/`--enable`/`--only` accept multiple queries and `@file`/`@-`). A full pack boot is several minutes and saturates the machine — do not run one just to check the harness.
+- `pnpm reducer ready --wait` blocks until a live player settles 2s in-world (`--menu`/`-M` waits for main menu and rejects in-world states), catching fatal screens, boot logs, and confirmed CPU/IO wedges automatically.
+- Blocking `restart` reports `LOAD ✔/✗` (exit code) and `SCRIPTS ✔/⚠` (fail with `--strict`), waits up to 15 min (`REDUCER_MONITOR_MAX_MS`), and fast-fails confirmed silent wedges (~90s via `REDUCER_MONITOR_WEDGE_MS`) without interrupting active work.
 - Drive the running client via `test-mc`; hot-reload `#reloadable` `.zs` recipes via `zs` instead of rebooting.
 
 ## Safety, bisect & dedicated server
