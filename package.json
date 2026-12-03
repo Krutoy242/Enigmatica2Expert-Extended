@@ -1,7 +1,13 @@
 {
   "type": "module",
   "private": true,
-  "packageManager": "pnpm@11.21.0",
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": ">=12.0.0",
+      "onFail": "download"
+    }
+  },
   "files": [
     "./**/*js"
   ],
@@ -30,6 +36,7 @@
     "server": "mctools-reducer restart --server --detach",
     "server:errors": "mctools-errors --config=dev/tools/mct-errors-config.yml --log=\"~server/logs/debug.log\"",
     "tellme-prune": "tsx dev/tellme-prune.ts",
+    "ftbq:lang": "tsx dev/hooks/ftbq-lang.ts --fix",
     "tips:sync": "tsx dev/hooks/tips.ts",
     "ct-syntax": "tsx mc-tools/packages/agent/src/cli.ts zs check",
     "ct-reload": "tsx mc-tools/packages/agent/src/cli.ts zs reload"
@@ -100,6 +107,9 @@
     "resources/tips/lang/en_us.lang": [
       "tsx dev/hooks/tips.ts",
       "git add resources/tips/lang/*_*.lang config/anothertips.cfg"
+    ],
+    "resources/ftbquests/lang/*.lang": [
+      "tsx dev/hooks/ftbq-lang.ts --fix"
     ]
   }
 }

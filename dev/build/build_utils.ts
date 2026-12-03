@@ -166,45 +166,22 @@ export function globs(source: string | string[], options?: Options) {
 }
 
 /**
- * Files matched by the *positive* patterns of an `ignore` instance.
- *
- * `ignore` has no public API for reading back its rules, so this digs into its
- * internals — see {@link getRules} for the version guard.
+ * Entries matched by an `ignore` instance, honoring exact `.gitignore` rule
+ * ordering and root-anchored patterns without touching private internals.
  */
 export function getIgnoredFiles(ignored: ignore.Ignore, options?: Options) {
-  const rules = getRules(ignored)
-  return globs(
-    rules.filter(rule => !rule.negative).map(rule => rule.pattern),
-    { ignore: rules.filter(rule => rule.negative).map(rule => rule.pattern), ...options }
-  )
-}
-
-interface PartialRule {
-  negative: boolean
-  pattern : string
-}
-
-interface PrivateIgnored extends ignore.Ignore {
-  _rules?: {
-    _rules?: PartialRule[]
-  }
-}
-
-/**
- * Reach into `ignore`'s private rule list.
- *
- * A silent `[]` here would mean "nothing to strip", so a release could quietly
- * ship dev-only files. Fail loudly instead if the internals ever move.
- */
-function getRules(ignored: ignore.Ignore): PartialRule[] {
-  const rules = (ignored as PrivateIgnored)._rules?._rules
-  if (!Array.isArray(rules)) {
-    throw new TypeError(
-      'Cannot read rules from the "ignore" package: private field `_rules._rules` is gone.\n'
-      + '  The installed "ignore" version changed its internals — update getRules() in dev/build/build_utils.ts.'
-    )
-  }
-  return rules
+  const entries = globs('**/*', { markDirectories: true, ...options })
+  const matched = entries
+    .filter(entry => ignored.ignores(entry))
+    .map(entry => entry.replace(/\/$/, ''))
+  const matchedSet = new Set(matched)
+  return matched.filter((entry) => {
+    const parts = entry.split('/')
+    for (let i = 1; i < parts.length; i++) {
+      if (matchedSet.has(parts.slice(0, i).join('/'))) return false
+    }
+    return true
+  })
 }
 
 export interface RemoveFilesResult {

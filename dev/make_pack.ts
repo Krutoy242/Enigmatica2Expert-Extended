@@ -27,7 +27,7 @@ import { $, fs, glob, retry } from 'zx'
 
 import { RELAUNCHER_CONFIG, SERVER_SETUP_CONFIG, stampServerSetupConfigFile } from './automation/server_config.js'
 import { BUILD_TMP, commitAmend, confirm, DIST_DIR, formatError, formatRemoveResult, getIgnoredFiles, isDirectRun, MODPACK_URL_PLACEHOLDER, removeFiles, REPO, runAllLabeled, SEMVER_RE, SERVER_TMP, showStacks, VERSION_TXT } from './build/build_utils.js'
-import { loadReleaseSnapshots, manifestMismatches, MCINSTANCE, readDevonlyIgnore, unignoredMods } from './build/devonly.js'
+import { DEVONLY_IGNORE, loadReleaseSnapshots, manifestMismatches, MCINSTANCE, readDevonlyIgnore, unignoredMods } from './build/devonly.js'
 import { manageSFTP } from './build/sftp.js'
 import { generateChangelog } from './tools/changelog/changelog.js'
 import { ICON_CLI, iconifyFile } from './tools/mc-icons.mjs'
@@ -179,6 +179,8 @@ async function runChangelog(release: Release) {
   }
 
   await assertCleanWorkingTree()
+  const baseTag = await resolveBaseTag(release.version)
+  await assertNoFixupCommits(baseTag)
 
   if (!await confirm('Generate Changelog?')) return
 
@@ -186,36 +188,61 @@ async function runChangelog(release: Release) {
   await runAllLabeled({
     [PATHS.versionTxt]     : () => writeAndVerifyVersionTxt(release.version),
     [PATHS.modlist]        : () => cleanupModlist(),
-    [PATHS.changelogLatest]: () => generateChangelog(PATHS.changelogLatest),
+    [PATHS.changelogLatest]: () => generateChangelog(PATHS.changelogLatest, baseTag || undefined),
   })
 
-  await noteUnignoredMods()
+  await noteUnignoredMods(baseTag)
 
   p.note('Iconify changelog and prepare files to git add', '📝')
-  const { replaced, problems } = await iconifyFile(PATHS.changelogLatest)
-  p.log.step(`Item names turned into icons: ${replaced}`)
+  const fullChangelog = await fs.readFile(PATHS.changelogLatest, 'utf8')
+  const modsSectionIdx = fullChangelog.indexOf('\n## Mods changes')
+  if (modsSectionIdx === -1) {
+    const { replaced, problems } = await iconifyFile(PATHS.changelogLatest)
+    p.log.step(`Item names turned into icons: ${replaced}`)
+    if (problems.length)
+      await $tty`node ${ICON_CLI} ${PATHS.changelogLatest}`
+  }
+  else {
+    const headerPart = fullChangelog.slice(0, modsSectionIdx)
+    const modsPart = fullChangelog.slice(modsSectionIdx)
+    await fs.writeFile(PATHS.changelogLatest, headerPart, 'utf8')
+    try {
+      const { replaced, problems } = await iconifyFile(PATHS.changelogLatest)
+      p.log.step(`Item names turned into icons: ${replaced}`)
+      if (problems.length)
+        await $tty`node ${ICON_CLI} ${PATHS.changelogLatest}`
+    }
+    finally {
+      const iconifiedHeader = await fs.readFile(PATHS.changelogLatest, 'utf8')
+      await fs.writeFile(PATHS.changelogLatest, `${iconifiedHeader}${modsPart}`, 'utf8')
+    }
+  }
 
-  // Names that could mean several items are picked by hand, with image previews
-  // — and that picker is interactive, so it lives in the mc-icons CLI. The
-  // commit-msg hook nags about them as they are written, so this is rare.
-  if (problems.length)
-    await $tty`node ${ICON_CLI} ${PATHS.changelogLatest}`
+  p.note('Now manually fix changelog and close file', '✍ ')
+  await $$`code --wait ${PATHS.changelogLatest}`
 
   // These files are normally hidden from git; unhide them for exactly one commit
-  // and always hide them again, even if the commit below fails.
+  // and always hide them again, even if the commit below fails or is interrupted.
+  let restorePromise: Promise<unknown> | undefined
+  const restoreSkipWorktree = () => {
+    restorePromise ??= gitRetry(() => $`git update-index --skip-worktree ${PATHS.skipWorktree}`)
+    return restorePromise
+  }
+  const onSigint = () => {
+    void restoreSkipWorktree().catch(() => {}).finally(() => process.exit(130))
+  }
   await gitRetry(() => $`git update-index --no-skip-worktree ${PATHS.skipWorktree}`)
+  process.once('SIGINT', onSigint)
   try {
     await commitVersionBump()
   }
   finally {
-    await gitRetry(() => $`git update-index --skip-worktree ${PATHS.skipWorktree}`)
+    process.off('SIGINT', onSigint)
+    await restoreSkipWorktree()
   }
 }
 
 async function commitVersionBump() {
-  p.note('Now manually fix changelog and close file', '✍ ')
-  await $$`code --wait ${PATHS.changelogLatest}`
-
   const filesToCommit = [
     PATHS.versionTxt,
     PATHS.changelogLatest,
@@ -239,8 +266,8 @@ async function commitVersionBump() {
  * the decision to ship it. They are in the changelog's mod list now, and this
  * line is the cue to fill in their `Reason` column while the file is open.
  */
-async function noteUnignoredMods() {
-  const tag = await lastTag()
+async function noteUnignoredMods(baseTag?: string) {
+  const tag = baseTag || await lastTag()
   if (!tag) return
 
   try {
@@ -322,6 +349,13 @@ async function buildZips(release: Release) {
     resolve(tmpOverrides, RELAUNCHER_CONFIG)
   )
 
+  // Check before cleanseClone strips `___name` and deletes `minecraftinstance.json` / `dev/`.
+  await checkShippedModList(
+    resolve(tmpOverrides, PATHS.manifest),
+    resolve(tmpOverrides, MCINSTANCE),
+    resolve(tmpOverrides, DEVONLY_IGNORE)
+  )
+
   const cleansed = await cleanseClone(tmpOverrides, release)
   p.note(cleansed.removed.length ? formatRemoveResult(cleansed) : 'Nothing to remove', '🧹 ')
 
@@ -330,8 +364,6 @@ async function buildZips(release: Release) {
     p.log.warn(`${cleansed.failed.length} dev-only file(s) could not be deleted and would ship inside the release:\n${details}`)
     if (!await confirm('Build the zip anyway?')) process.exit(1)
   }
-
-  await checkShippedModList(resolve(PATHS.tmpDir, 'manifest.json'))
 
   // 7z will not create the output directory for us.
   await fs.mkdir(resolve(PATHS.dist), { recursive: true })
@@ -353,8 +385,8 @@ async function buildZips(release: Release) {
  * different step writes it. Editing `.devonly.ignore` without re-running that
  * step ships a pack that silently lacks the mods just announced as added.
  */
-async function checkShippedModList(manifestPath: string) {
-  const problems = await manifestMismatches(manifestPath)
+async function checkShippedModList(manifestPath: string, mciPath?: string, devonlyIgnorePath?: string) {
+  const problems = await manifestMismatches(manifestPath, mciPath, devonlyIgnorePath)
   if (!problems.length) return
 
   p.log.warn(`manifest.json does not match the release mod list:\n${problems.join('\n')}\n\n`
@@ -367,7 +399,8 @@ async function cleanseClone(tmpOverrides: string, release: Release): Promise<Rem
   const s = p.spinner()
   s.start('⬅️ Cleanse and move manifest.json...')
   try {
-    const devonlyList = getIgnoredFiles(getDevonlyIgnore(), { cwd: tmpOverrides })
+    const cloneIgnore = ignore().add(readDevonlyIgnore(resolve(tmpOverrides, DEVONLY_IGNORE)))
+    const devonlyList = getIgnoredFiles(cloneIgnore, { cwd: tmpOverrides })
       .map(f => resolve(tmpOverrides, f))
 
     // Delete first, so the passes below never touch a file that is on its way out.
@@ -500,10 +533,33 @@ async function revParse(ref: string): Promise<string> {
   return result.exitCode === 0 ? result.stdout.trim() : ''
 }
 
-/** Newest tag reachable from HEAD — the release this one is compared against. `''` when the repo has none. */
-async function lastTag(): Promise<string> {
-  const described = await $q`git describe --tags --abbrev=0`.nothrow()
+/** Newest tag reachable from `ref` — the release this one is compared against. `''` when the repo has none. */
+async function lastTag(ref = 'HEAD'): Promise<string> {
+  const described = await $q`git describe --tags --abbrev=0 ${ref}`.nothrow()
   return described.exitCode === 0 ? described.stdout.trim() : ''
+}
+
+/** Previous release tag to compare against, stepping behind `latest` when re-running or moving an existing tag. */
+async function resolveBaseTag(version: string): Promise<string> {
+  const latest = await lastTag()
+  if (!latest) return ''
+  if (latest === version) return lastTag(`${latest}~1`)
+  return latest
+}
+
+/** Reject un-squashed autosquash commits before generating a player changelog. */
+async function assertNoFixupCommits(baseTag: string) {
+  const range = baseTag ? `${baseTag}..HEAD` : 'HEAD'
+  const res = await $q`git log ${range} ${'--grep=^(fixup|squash|amend)! '} --extended-regexp --regexp-ignore-case --oneline`.nothrow()
+  if (res.exitCode !== 0) return
+
+  const fixups = res.stdout.trim()
+  if (fixups) {
+    throw new Error(
+      `Found un-squashed autosquash commit(s) in ${range}:\n  ${fixups.split(/\r?\n/).join('\n  ')}\n`
+      + 'Squash or rebase them (`git rebase -i --autosquash`) before generating the release changelog.'
+    )
+  }
 }
 
 /** Index writes race with editors and file watchers on Windows; one short retry clears it. */

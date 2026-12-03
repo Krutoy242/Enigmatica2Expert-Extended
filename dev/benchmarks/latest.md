@@ -4,10 +4,10 @@
 
 <p align="center" style="font-size:160%;">
 MC total load time:<br>
-422 sec
+292 sec
 <br>
 <sup><sub>(
-7:02 min
+4:52 min
 )</sub></sup>
 </p>
 
@@ -22,10 +22,10 @@ Note for image scripts:
   type: 'horizontalBar',
   data: {
     datasets: [
-        {label: 'Mixins\n', data: [59.00]},
-        {label: 'Construction\n', data: [57.00]},
-        {label: 'PreInit\n', data: [184.00]},
-        {label: 'Init\n', data: [115.00]},
+        {label: 'Mixins\n', data: [48.00]},
+        {label: 'Construction\n', data: [46.00]},
+        {label: 'PreInit\n', data: [145.00]},
+        {label: 'Init\n', data: [51.00]},
     ]
   },
   options: {
@@ -49,7 +49,7 @@ Note for image scripts:
       annotations: [{
           type: 'line',
           scaleID: 'x-axis-0',
-          value: 59,
+          value: 48,
           borderColor: 'black',
           label: {
             content: 'Window appear',
@@ -89,29 +89,29 @@ Note for image scripts:
   },
   data: {...
 `
-436e17 34.79s Had Enough Items;
-395E14  9.61s [JEI Plugins];
-5161a8 16.70s CraftTweaker2;
-6a3eba  8.47s Ender IO CEu;
-5A359E  2.19s [VF ModelBake];
-3e7d81  7.12s ProbeZS;
-8f304e  5.92s Astral Sorcery;
-213664  5.85s Forestry;
-1C2E55  1.63s [VF ModelBake];
-cd922c  5.77s NuclearCraft;
-a651a8  5.18s IndustrialCraft 2;
-308f53  4.96s Village Names;
-3e68ba  4.49s AE2 Unofficial Extended Life;
-35589E  1.15s [VF ModelBake];
-813e81  4.91s OpenComputers;
-176e6e  4.25s Recurrent Complex Volts;
-308f7e  4.04s Quark: RotN Edition;
-8c2ccd  3.70s Immersive Engineering;
-30518f  3.37s Patchouli;
-3e8160  3.29s The Twilight Forest;
-444444 76.27s 39 Other mods;
-333333 53.49s 170 'Fast' mods (1.0s - 0.1s);
-222222  7.85s 280 'Instant' mods (%3C 0.1s)
+5161a8  7.56s CraftTweaker2;
+6a3eba  5.97s Ender IO CEu;
+5A359E  1.51s [VF ModelBake];
+8f304e  5.66s Astral Sorcery;
+213664  4.69s Forestry;
+1C2E55  1.19s [VF ModelBake];
+a651a8  4.13s IndustrialCraft 2;
+3e8160  4.04s The Twilight Forest;
+cd922c  4.03s NuclearCraft;
+813e81  4.06s OpenComputers;
+176e6e  3.59s Recurrent Complex Volts;
+436e17  4.23s Had Enough Items;
+395E14  8.29s [JEI Plugins];
+3e68ba  2.85s AE2 Unofficial Extended Life;
+35589E  0.70s [VF ModelBake];
+7c813e  2.76s Thaumcraft;
+308f7e  2.69s Quark: RotN Edition;
+308f53  2.69s Village Names;
+8c2ccd  2.71s Immersive Engineering;
+6e5e17  2.68s Tinkers' Antique;
+444444 38.46s 23 Other mods;
+333333 52.44s 158 'Fast' mods (1.0s - 0.1s);
+222222  8.61s 307 'Instant' mods (%3C 0.1s)
 `
     .split(';').reduce((a, l) => {
       l.match(/(\w{6}) *(\d*\.\d*) ?s (.*)/s)
@@ -188,17 +188,17 @@ JEI/HEI not included, since its load time based on other mods and overal item co
       .forEach(([name]) => a.datasets.push({ label: name, data: [] }));
 `
                                   0      1      2      3      4      5      6      7;
-CraftTweaker2                 | 0.26| 0.00| 3.64|12.76| 0.00| 0.04| 0.00| 0.00;
-Ender IO CEu                  | 1.67| 0.01| 2.64| 0.17| 1.77| 0.00| 0.01| 2.19;
-ProbeZS                       | 0.04| 0.00| 0.05| 7.03| 0.00| 0.00| 0.00| 0.00;
-Astral Sorcery                | 0.25| 0.00| 4.07| 1.59| 0.00| 0.00| 0.00| 0.00;
-Forestry                      | 0.45| 0.01| 2.65| 1.12| 0.00| 0.00| 0.00| 1.63;
-NuclearCraft                  | 0.07| 0.01| 4.43| 1.19| 0.00| 0.00| 0.06| 0.00;
-IndustrialCraft 2             | 0.48| 0.01| 3.89| 0.80| 0.00| 0.00| 0.00| 0.00;
-Village Names                 | 0.21| 0.00| 3.37| 1.39| 0.00| 0.00| 0.00| 0.00;
-AE2 Unofficial Extended Life  | 0.10| 0.01| 2.13| 1.08| 0.02| 0.00| 0.00| 1.15;
-OpenComputers                 | 0.18| 0.01| 1.71| 2.07| 0.08| 0.00| 0.00| 0.43;
-[Mod Average]                 | 0.09| 0.01| 0.21| 0.13| 0.01| 0.02| 0.00| 0.02
+CraftTweaker2                 | 0.16| 0.00| 3.00| 4.36| 0.00| 0.04| 0.00| 0.00;
+Ender IO CEu                  | 0.75| 0.01| 2.20| 0.17| 1.33| 0.00| 0.02| 1.51;
+Astral Sorcery                | 0.14| 0.00| 4.52| 0.99| 0.00| 0.00| 0.00| 0.00;
+Forestry                      | 0.45| 0.01| 2.16| 0.89| 0.00| 0.00| 0.00| 1.19;
+IndustrialCraft 2             | 0.52| 0.01| 2.92| 0.69| 0.00| 0.00| 0.00| 0.00;
+The Twilight Forest           | 2.18| 0.01| 1.66| 0.20| 0.00| 0.00| 0.00| 0.00;
+NuclearCraft                  | 0.05| 0.01| 3.04| 0.90| 0.00| 0.00| 0.03| 0.00;
+OpenComputers                 | 0.14| 0.01| 1.37| 1.58| 0.08| 0.00| 0.00| 0.44;
+Recurrent Complex Volts       | 0.26| 0.00| 0.35| 2.98| 0.00| 0.00| 0.00| 0.00;
+AE2 Unofficial Extended Life  | 0.07| 0.01| 1.47| 0.60| 0.01| 0.00| 0.00| 0.70;
+[Mod Average]                 | 0.08| 0.00| 0.16| 0.08| 0.00| 0.01| 0.00| 0.01
 `
     .split(';').slice(1)
       .map(l => l.split('|').map(s => s.trim()))
@@ -233,19 +233,19 @@ OpenComputers                 | 0.18| 0.01| 1.71| 2.07| 0.08| 0.00| 0.00| 0.43;
         }]
       };
 `
- 1.13: jeresources.jei.JEIConfig;
- 1.10: com.buuz135.industrial.jei.JEICustomPlugin;
- 0.85: mezz.jei.plugins.vanilla.VanillaPlugin;
- 0.65: com.rwtema.extrautils2.crafting.jei.XUJEIPlugin;
- 0.64: ic2.jeiIntegration.SubModule;
- 0.58: crazypants.enderio.machines.integration.jei.MachinesPlugin;
- 0.54: cofh.thermalexpansion.plugins.jei.JEIPluginTE;
- 0.47: thelm.packagedauto.integration.jei.PackagedAutoJEIPlugin;
- 0.42: ninjabrain.gendustryjei.GendustryJEIPlugin;
- 0.22: roidrole.thaumicinfo.HEIPlugin;
- 0.20: crazypants.enderio.base.integration.jei.JeiPlugin;
- 0.19: knightminer.tcomplement.plugin.jei.JEIPlugin;
- 2.61: Other
+ 1.09: jeresources.jei.JEIConfig;
+ 0.82: mezz.jei.plugins.vanilla.VanillaPlugin;
+ 0.75: ic2.jeiIntegration.SubModule;
+ 0.72: com.rwtema.extrautils2.crafting.jei.XUJEIPlugin;
+ 0.56: com.buuz135.industrial.jei.JEICustomPlugin;
+ 0.52: crazypants.enderio.machines.integration.jei.MachinesPlugin;
+ 0.37: knightminer.tcomplement.plugin.jei.JEIPlugin;
+ 0.24: exnihilocreatio.compatibility.jei.CompatJEI;
+ 0.21: cofh.thermalexpansion.plugins.jei.JEIPluginTE;
+ 0.20: lach_01298.qmd.jei.QMDJEI;
+ 0.18: roidrole.thaumicinfo.HEIPlugin;
+ 0.16: crazypants.enderio.base.integration.jei.JeiPlugin;
+ 2.46: Other
 `
         .split(';')
         .map(l => l.split(':'))
@@ -287,7 +287,7 @@ Loading bars that usually not related to specific mods.
             font: {size: 18}
           },
           {
-            text: '147.82s',
+            text: '117.42s',
             color: 'rgba(128, 128, 128, 1)',
             font: {size: 22}
           }
@@ -307,23 +307,19 @@ Loading bars that usually not related to specific mods.
       }]
     };
 `
-994400  2.02s Reloading;
-005F99  2.25s Loading Resource - AssetLibrary;
-409900  1.48s CCL ModelLoading: Blocks;
-369900  1.05s CCL ModelLoading: Items;
-2C9900  5.05s Preloading 53597 textures;
-229900  2.10s Texture loading;
-009911  7.56s Posting bake events;
-00991C 43.51s Setting up dynamic models;
-009926 43.60s Loading Resource - ModelManager;
-00998C 44.57s Rendering Setup;
-260099  1.00s File;
-440099  1.72s XML Recipes;
-4F0099  2.61s InterModComms;
-590099  1.04s Applying add recipe actions;
-993000  1.68s Loading Resource - TooltipEventHandler;
-99002C 17.36s [VintageFix]: Texture search 96286 sprites;
-990022  5.27s Preloaded 34004 sprites
+994400  1.72s Reloading;
+005F99  2.48s Loading Resource - AssetLibrary;
+409900  1.02s CCL ModelLoading: Blocks;
+2C9900  4.88s Preloading 53594 textures;
+229900  1.75s Texture loading;
+009911  5.64s Posting bake events;
+00991C 35.49s Setting up dynamic models;
+009926 35.60s Loading Resource - ModelManager;
+00998C 36.44s Rendering Setup;
+440099  1.29s XML Recipes;
+4F0099  1.84s InterModComms;
+990069 13.55s [VintageFix]: Texture search 96288 sprites;
+99005F  5.02s Preloaded 34001 sprites
 `
     .split(';')
       .map(l => l.match(/(\w{6}) *(\d*\.\d*) ?s (.*)/s))

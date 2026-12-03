@@ -5,10 +5,11 @@ import { pipeline } from 'node:stream/promises'
 
 // eslint-disable-next-line antfu/no-import-dist, antfu/no-import-node-modules-by-path
 import { ConventionalChangelog } from '../../../node_modules/conventional-changelog/dist/ConventionalChangelog.js'
-import config from './config.js'
+import { createChangelogConfig } from './config.js'
 
-export async function generateChangelog(outputPath: string) {
+export async function generateChangelog(outputPath: string, fromTag?: string) {
   const generator = new ConventionalChangelog()
+  const config = createChangelogConfig(fromTag)
 
   generator.commits(config.commits!, config.parser)
   generator.writer(config.writer!)

@@ -33,12 +33,12 @@ export type OnWarn = (message: string) => void
 const warnToStderr: OnWarn = message => void process.stderr.write(`${message}\n`)
 
 /** Current dev-only list. Fails loudly: an empty list would silently ship dev files. */
-export function readDevonlyIgnore(): string {
+export function readDevonlyIgnore(filePath: string = DEVONLY_IGNORE): string {
   try {
-    return readFileSync(DEVONLY_IGNORE, 'utf8')
+    return readFileSync(filePath, 'utf8')
   }
   catch (error) {
-    throw new Error(`Cannot read the dev-only ignore list "${DEVONLY_IGNORE}": ${error instanceof Error ? error.message : String(error)}`)
+    throw new Error(`Cannot read the dev-only ignore list "${filePath}": ${error instanceof Error ? error.message : String(error)}`)
   }
 }
 
@@ -85,7 +85,7 @@ export async function loadReleaseSnapshots(ref: string, onWarn: OnWarn = warnToS
       const res = await $q`git show ${`${ref}:${MCINSTANCE}`}`
       return JSON.parse(res.stdout) as Minecraftinstance
     })(),
-    Promise.resolve().then(readDevonlyIgnore),
+    Promise.resolve().then(() => readDevonlyIgnore()),
     readDevonlyIgnoreAt(ref, onWarn),
   ])
 
@@ -115,13 +115,17 @@ export function unignoredMods({ fresh, old, ignore, oldIgnore }: ReleaseSnapshot
  *
  * @param manifestPath the manifest as it will ship — read it from the clone.
  */
-export async function manifestMismatches(manifestPath: string): Promise<string[]> {
+export async function manifestMismatches(
+  manifestPath: string,
+  mciPath: string = MCINSTANCE,
+  devonlyIgnorePath: string = DEVONLY_IGNORE
+): Promise<string[]> {
   const [manifest, mci] = await Promise.all([
     Promise.resolve().then(() => JSON.parse(readFileSync(manifestPath, 'utf8')) as ModpackManifest),
-    Promise.resolve().then(() => JSON.parse(readFileSync(MCINSTANCE, 'utf8')) as Minecraftinstance),
+    Promise.resolve().then(() => JSON.parse(readFileSync(mciPath, 'utf8')) as Minecraftinstance),
   ])
 
-  const expected = new Map(releaseAddons(mci, readDevonlyIgnore()).map(a => [Number(a.addonID), a]))
+  const expected = new Map(releaseAddons(mci, readDevonlyIgnore(devonlyIgnorePath)).map(a => [Number(a.addonID), a]))
   const actual = new Map(manifest.files.map(f => [f.projectID, f]))
   const problems: string[] = []
 

@@ -1,6 +1,6 @@
 # .gitignore-alike list of files and dirictories
 # that should be ignored when exporting package
-./*
+/*
 scripts/debug
 config/tellme
 
@@ -22,7 +22,6 @@ config/sampler.ini
 !resourcepacks
 !schematics
 !scripts
-!shaderpacks
 !structures
 
 # Mods to ignore
@@ -46,7 +45,6 @@ mods/simplelogin-*
 mods/VoiceChatReloaded-*
 mods/NoAdvancements-*
 mods/FantasticLib-*
-mods/simplelogin-*
 mods/zenrecipereloading-*
 mods/ProbeZS-*
 mods/Caliper-*

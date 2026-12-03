@@ -58,18 +58,21 @@ const config: Config = parse(readAsset('config.yml')) as Config
  * "what changed for players" rather than "what changed in the dev instance" —
  * see {@link loadReleaseSnapshots}.
  */
-async function getModChanges() {
+async function getModChanges(fromTag?: string) {
   const key = process.env.CF_API_KEY
   if (!key) {
     throw new Error('CF_API_KEY environment variable is required for changelog generation')
   }
 
-  const described = await $`git describe --tags --abbrev=0`.nothrow()
-  if (described.exitCode !== 0) {
-    throw new Error('Cannot determine the previous release: `git describe --tags` found no tag.\n'
-      + '  The mod-changes section compares against the latest tag, so at least one must exist.')
+  let oldVersion = fromTag?.trim() ?? ''
+  if (!oldVersion) {
+    const described = await $`git describe --tags --abbrev=0`.nothrow()
+    if (described.exitCode !== 0) {
+      throw new Error('Cannot determine the previous release: `git describe --tags` found no tag.\n'
+        + '  The mod-changes section compares against the latest tag, so at least one must exist.')
+    }
+    oldVersion = described.stdout.trim()
   }
-  const oldVersion = described.stdout.trim()
 
   const { fresh, old, ignore, oldIgnore } = await loadReleaseSnapshots(`tags/${oldVersion}`)
 
@@ -121,6 +124,9 @@ const writer: WriterOptions = {
     const commit: Commit = {
       ..._commit,
     }
+
+    // Never expose un-squashed autosquash commits in player changelogs
+    if (typeof commit.header === 'string' && /^(?:fixup|squash|amend)!\s/i.test(commit.header)) return null
 
     // Discardable type
     if (commit.type && config.discardable[commit.type]) return null
@@ -183,30 +189,6 @@ const writer: WriterOptions = {
 
     return commit
   },
-
-  async finalizeContext(context: FinalContext<Commit> & { modschanges?: string }) {
-    context.modschanges = await getModChanges()
-
-    // Group commits by scope inside each group
-    context.commitGroups?.forEach((group) => {
-      if (!group.title) group.title = 'Misc'
-      const groupedBy: Record<string, Commit[]> = {}
-      group.commits.forEach((c: Commit) => {
-        (groupedBy[c.scope || ''] ??= []).push(c)
-      })
-
-      // @ts-expect-error dynamically mutate group type
-      delete group.commits
-
-      const groupAny = group as CommitGroup<Commit> & { scopes: object }
-      groupAny.scopes = Object.entries(groupedBy).map(([scope, commits]) => ({
-        scope,
-        commits,
-      })).sort((a, b) => a.scope.localeCompare(b.scope))
-    })
-
-    return context
-  },
 }
 
 const parser: ParserStreamOptions = {
@@ -217,10 +199,37 @@ const parser: ParserStreamOptions = {
   revertCorrespondence: ['header', 'hash'],
 }
 
-const exportConfig: Preset = {
-  commits,
-  writer,
-  parser,
+export function createChangelogConfig(fromTag?: string): Preset {
+  return {
+    commits: fromTag ? { ...commits, from: fromTag } : commits,
+    writer : {
+      ...writer,
+      async finalizeContext(context: FinalContext<Commit> & { modschanges?: string }) {
+        context.modschanges = await getModChanges(fromTag)
+
+        // Group commits by scope inside each group
+        context.commitGroups?.forEach((group) => {
+          if (!group.title) group.title = 'Misc'
+          const groupedBy: Record<string, Commit[]> = {}
+          group.commits.forEach((c: Commit) => {
+            (groupedBy[c.scope || ''] ??= []).push(c)
+          })
+
+          // @ts-expect-error dynamically mutate group type
+          delete group.commits
+
+          const groupAny = group as CommitGroup<Commit> & { scopes: object }
+          groupAny.scopes = Object.entries(groupedBy).map(([scope, commits]) => ({
+            scope,
+            commits,
+          })).sort((a, b) => a.scope.localeCompare(b.scope))
+        })
+
+        return context
+      },
+    },
+    parser,
+  }
 }
 
-export default exportConfig
+export default createChangelogConfig()

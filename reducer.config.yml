@@ -78,3 +78,28 @@ server:
     # full GC, and don't spend CPU compressing packets that go to localhost.
     max-tick-time: '-1'
     network-compression-threshold: '-1'
+
+# Dependencies satisfied by the Cleanroom/pack environment rather than standalone CF jars.
+provided:
+  - 419286 # MixinBooter (bundled in Cleanroom)
+  - 357178 # MixinBootstrap (bundled in Cleanroom)
+  - 272515 # Triumph better-advancements optional marker in CF manifest
+
+# E2E-E script-level hard requirements (unguarded CraftTweaker calls that throw when absent).
+dependencies:
+  '^EnderIO CEu$':
+    # Its inv-panel chest recipes read `extrautils2:largishchest` from
+    # scripts/craft/helper/recipeInventory.zs, so a reduced set with Ender IO but
+    # without Extra Utilities dies in the recipe phase ("FATAL RECIPE ERROR").
+    - '^Extra Utilities$'
+  Lazy AE2:
+    - ^AE2 Unofficial Extended Life$
+    - '^NuclearCraft(: Overhauled)?$'
+    - ^Deep Mob Evolution$
+    - ^Biomes O' Plenty$
+    - ^Ender IO Endergy$
+    - '^Actually Additions(?: V2 Coffee Edition)?$'
+  "Roid's Tweaker":
+    - '^OpenBlocks(?: Reopened)?$'
+    - '^Actually Additions(?: V2 Coffee Edition)?$'
+    - ^Immersive Engineering$

@@ -236,10 +236,14 @@ async function attemptUpload(
   let connected = false
   try {
     // readyTimeout so an unreachable host fails fast instead of hanging.
-    const { port, ...rest } = conf.config
+    const { port, privateKey, ...rest } = conf.config
+    const resolvedPrivateKey = typeof privateKey === 'string' && !privateKey.includes('PRIVATE KEY') && existsSync(privateKey)
+      ? readFileSync(privateKey, 'utf8')
+      : privateKey
     await sftp.connect({
       readyTimeout: 20_000,
       ...rest,
+      ...resolvedPrivateKey !== undefined ? { privateKey: resolvedPrivateKey } : {},
       ...port !== undefined ? { port: Number(port) } : {},
     })
     connected = true
