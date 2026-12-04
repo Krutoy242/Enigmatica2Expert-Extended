@@ -1,8 +1,8 @@
 # Include E2E-E Dark Mode in the modpack download
 
-We propose shipping the dark GUI textures in the instance's `resources/` folder so players get the theme when they install E2E-E. We built on Roidrole's *A Dark Mode* 2.5.1 and removed assets for mods outside Extended.
+I propose shipping the dark GUI textures in the instance's `resources/` folder so players get the theme when they install E2E-E. I built on Roidrole's *A Dark Mode* 2.5.1 and removed assets for mods outside Extended.
 
-**222 GUI textures added and 40 edited (262 total).** Machine inventories, the AE2 crafting tree, the E2E-E replicator, and custom menus share charcoal panels (`#313131`) and darker slots (`#222222`). Process arrows and gauges keep their indicator colors.
+**I added 222 GUI textures and edited 40 (262 total).** Machine inventories, the AE2 crafting tree, the E2E-E replicator, and custom menus share charcoal panels (`#313131`) and darker slots (`#222222`). Process arrows and gauges keep their indicator colors.
 
 ![Machine GUIs and the E2E-E replicator](dark-gui-previews.png)
 
@@ -12,6 +12,6 @@ We propose shipping the dark GUI textures in the instance's `resources/` folder 
 
 **Credits and release status.** The ZIP includes the MIT notice for Roidrole's work. TheGoldenProof created the earlier pack it extended. [Project history](https://github.com/roidrole/A-Dark-Mode) · [Upstream license](https://www.curseforge.com/minecraft/texture-packs/minecraft-dark-mode-mod-support/license)
 
-This PR includes the proposal and previews. A first release can ship the textures cleared for redistribution and add others later. Thaumcraft lists supported texture packs but gives no explicit permission for our three recolors. Immersive Engineering asks authors to check before copying assets. [Thaumcraft project](https://www.curseforge.com/minecraft/mc-mods/thaumcraft) · [Immersive Engineering terms](https://www.curseforge.com/minecraft/mc-mods/immersive-engineering/license)
+This PR includes the proposal and previews. A first release can ship the textures cleared for redistribution and add others later. Thaumcraft lists supported texture packs but gives no explicit permission for my three recolors. Immersive Engineering asks authors to check before copying assets. [Thaumcraft project](https://www.curseforge.com/minecraft/mc-mods/thaumcraft) · [Immersive Engineering terms](https://www.curseforge.com/minecraft/mc-mods/immersive-engineering/license)
 
 — kashmir
