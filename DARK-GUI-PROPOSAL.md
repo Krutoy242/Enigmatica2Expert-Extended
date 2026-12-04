@@ -8,7 +8,7 @@ I propose shipping the dark GUI textures in the instance's `resources/` folder s
 
 ![Planner tabs, boiler gauge and Simulation Chamber indicators](dark-gui-details.png)
 
-**Testing and coverage.** Every GUI I opened during two hours of play displayed the dark theme. Across 448 mod JARs, 186 contained GUI textures. The pack covers 1,433 of 2,437 GUI PNG paths (58.80%), including icons and overlays. It also covers 3 of 11 custom GUI paths in `resources/` outside the `minecraft` namespace.
+**Testing and coverage.** Every GUI I opened during two hours of play displayed the dark theme. Across 448 mod JARs, 186 contained GUI textures. The pack covers 1,433 of 2,437 GUI PNG paths (58.80%), including icons and overlays. The updated build covers all 11 custom GUI paths in `resources/` outside the `minecraft` namespace, including icons, overlays, the logo, and the reactor diagram.
 
 **Credits and release status.** The ZIP includes the MIT notice for Roidrole's work. TheGoldenProof created the earlier pack it extended. [Project history](https://github.com/roidrole/A-Dark-Mode) · [Upstream license](https://www.curseforge.com/minecraft/texture-packs/minecraft-dark-mode-mod-support/license)
 
