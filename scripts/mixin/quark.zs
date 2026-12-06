@@ -102,9 +102,10 @@ zenClass MixinEntityFrogDrop {
 /*
   Quark kills untamed Foxhounds and forbids their spawn on Peaceful difficulty.
   Both checks read World.getDifficulty(), so lie to them and Foxhounds stay alive.
+  Also boost vanilla TileEntityFurnace cookTime by +27 (matching MI foxButtSpeedup=27).
 */
 #mixin { targets: 'vazkii.quark.world.entity.EntityFoxhound' }
-zenClass MixinEntityFoxhoundPeaceful {
+zenClass MixinEntityFoxhound {
   // onLivingUpdate() -> setDead() when Peaceful and not tamed
   #mixin Redirect
   #{
@@ -123,5 +124,25 @@ zenClass MixinEntityFoxhoundPeaceful {
   #}
   function allowSpawnOnPeaceful(world as World) as EnumDifficulty {
     return EnumDifficulty.EASY;
+  }
+
+  // Quark gates this on cookTime % 3 == 0; non-multiples of 3 alter trigger cadence.
+  #mixin ModifyConstant
+  #{
+  #  method: 'func_70636_d',
+  #  constant: { intValue: 1 },
+  #  slice: {
+  #    from: {
+  #      value: 'INVOKE',
+  #      target: 'Lnet/minecraft/tileentity/TileEntityFurnace;func_174887_a_(I)I'
+  #    },
+  #    to: {
+  #      value: 'INVOKE',
+  #      target: 'Ljava/lang/Math;min(II)I'
+  #    }
+  #  }
+  #}
+  function boostVanillaFurnaceCookTime(value as int) as int {
+    return 27;
   }
 }
