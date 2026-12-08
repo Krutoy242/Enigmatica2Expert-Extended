@@ -17,6 +17,12 @@
   "value":["thaumcraft:arcane_terminal"]}
 ]}
 
+,{"key":"ESSENTIAINTERFACE","ops":[
+  {"op":"add",
+  "path":"addenda/0/required_research",
+  "value":["ESSENTIAINTERFACE"]}
+]}
+
 ,{"key":"ESSENTIASTORAGE1k","ops":[
   {"op":"replace",
   "path":"stages/1/recipes",
