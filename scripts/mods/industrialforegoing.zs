@@ -20,6 +20,8 @@ function fluidDict(ins as string[]) {
 fluidDict(['seed.oil', 'seed_oil']);
 fluidDict(['mead', 'short.mead']);
 fluidDict(['sulfuric_acid', 'sulfuricacid']);
+fluidDict(['sulfur_dioxide', 'liquidsulfurdioxide']);
+fluidDict(['sulfur_trioxide', 'liquidsulfurtrioxide']);
 fluidDict(['for.honey', 'honey']);
 fluidDict(['ic2milk', 'milk']);
 fluidDict(['if.protein', 'protein']);
@@ -515,4 +517,3 @@ craft.remake(<industrialforegoing:material_stonework_factory>, ['pretty',
   'S': <industrialforegoing:pink_slime>,
   '~': <ore:listAllwater>,
 });
-
