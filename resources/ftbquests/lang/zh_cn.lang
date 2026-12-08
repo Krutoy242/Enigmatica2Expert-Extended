@@ -1511,7 +1511,7 @@ q.nuclearcraft_overh.first_nuclear_bomb.desc=§2你的第一枚核弹§r\n\n这�
 q.nuclearcraft_overh.solid_fission_reac.name=固体燃料裂变反应堆
 q.nuclearcraft_overh.solid_fission_reac.desc=本任务将介绍反应堆框架的搭建，以及§1输入§r/§4输出§r端口的设置。\n\n组装好反应堆内部之后，就该封好外壳，检查它能否运行了！\n\n所有棱边必须使用§7反应堆外壳§r，各面其余位置可以使用§7外壳§r或§7玻璃§r。\n\n完全封闭后，在其中一个面上放置控制器。如果结构正确，棱边的外壳会显示连接纹理。\n\n将§5中子源§r装在外壳的面上，使其正对一个§6燃料单元§r。右击§5中子源§r可查看它是否已绑定§6燃料单元§r。路径上的§9反射器§r和§d辐照器§r会阻止§5中子源§r找到§6燃料单元§r。\n\n向各个§5中子源§r提供红石信号，以激活对应的§6燃料单元§r。\n\n接着，在外壳面上安装各种端口和流体出入口。手持多功能工具右击其中各一个，将其切换到输出模式。\n\n通过这些端口，你可以与§6燃料单元§r、§d辐照器§r和§e冷却系统§r交互。向一个流体出入口输入水，并准备从另一个抽出蒸汽。利用这些蒸汽驱动涡轮机，是裂变反应堆的主要发电方式！\n\n将§2燃料§r放入燃料单元端口，将晶圆放入辐照器端口。\n\n§2恭喜！你已经设计并建成了自己的裂变反应堆！§r\n\n裂变反应堆可以使用§b单一燃料§r，也可以使用§b多种燃料§r。\n\n模组作者的单燃料示例视频：https://www.youtube.com/watch?v=F8I7ar3AB0w\n\n模组作者的多燃料示例视频：https://www.youtube.com/watch?v=mdfM8obaceQ
 q.nuclearcraft.molten_salt_reactor.name=熔融盐反应堆
-q.nuclearcraft_overh.molten_salt_reactor.desc=使用熔盐燃料运行的反应堆多方块结构。\n\n结构示例见模组作者的视频：https://www.youtube.com/watch?v=-PH3SWor4Yc
+q.nuclearcraft_overh.molten_salt_reactor.desc=使用熔盐燃料运行的反应堆多方块结构。
 q.nuclearcraft_overh.welcome_qmd.desc=量子块动力学（Quantum Minecraft Dynamics，简称 QMD）将部分真实及部分虚构的粒子物理学带入 Minecraft。\n\n更多信息见 Wiki：https://github.com/Lach01298/QMD/wiki
 q.nuclearcraft_overh.welcome_qmd.task.0=欢迎 QMD
 q.nuclearcraft_overh.hev_armor.name=HEV 防护服
