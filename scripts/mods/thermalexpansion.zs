@@ -268,6 +268,7 @@ mods.thermalexpansion.Coolant.addCoolant(<liquid:blockfluidantimatter>, 5000000,
 //####################################
 
 recipes.remove(<ore:dustEnderium>.firstItem * 4);
+mods.thermalexpansion.Centrifuge.removeRecipe(<thermalfoundation:material:103>);
 
 // Remove Lead platinum alloy -> Enderium (used only to two-step craft for enderium)
 mods.nuclearcraft.Infuser.removeRecipeWithOutput(<ore:ingotEnderium>.firstItem);
