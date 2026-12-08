@@ -100,14 +100,14 @@
     </sagmilling>
   </recipe>
   <recipe name="Clay Dust">
-    <sagmilling energy="24000">
+    <sagmilling energy="240">
       <input name="blockClay"/>
       <output name="dustClay"/>
       <output name="dustClay" chance="0.5"/>
     </sagmilling>
   </recipe>
   <recipe name="Clay Dust Compressed">
-    <sagmilling energy="240000">
+    <sagmilling energy="2400">
       <input name="compressedClay1x"/>
       <output name="dustClay" amount="9"/>
       <output name="dustClay" amount="9" chance="0.5"/>
