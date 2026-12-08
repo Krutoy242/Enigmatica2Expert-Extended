@@ -21,6 +21,9 @@ zenClass MixinEntityRat {
   #mixin ModifyConstant { method: 'tryGemcutter', constant: { intValue: 100 } }
   function taskSpeedUpUpgrade2(v as int) as int { return this0.hasUpgrade(RAT_UPGRADE_SPEED) ? v / 20 : v / 4; }
 
-  // #mixin ModifyConstant {method: "tryEnchanting", constant: {intValue: 1000}}
-  // function taskSpeedUpUpgrade3(v as int) as int { return this0.hasUpgrade(RAT_UPGRADE_SPEED) ? v/20 : v/4; }
+  #mixin ModifyConstant { method: 'tryEnchanting', constant: { intValue: 1000 } }
+  function enchantingSpeedUp(v as int) as int {
+    // The mod uses equality; an in-progress job may have already passed the new threshold.
+    return max(this0.cookingProgress, this0.hasUpgrade(RAT_UPGRADE_SPEED) ? v / 20 : v / 4);
+  }
 }
