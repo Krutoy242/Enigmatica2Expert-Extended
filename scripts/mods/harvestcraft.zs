@@ -1,5 +1,6 @@
 #modloaded harvestcraft
 
+import crafttweaker.item.IIngredient;
 import crafttweaker.item.IItemStack;
 
 // Make Universal Tweaks highlite items that have usages in crafting table recipes
@@ -318,6 +319,24 @@ recipes.removeByRecipeName('harvestcraft:zombiejerkyitem_foodsalt_dustsalt');
 recipes.removeByRecipeName('harvestcraft:zombiejerkyitem_foodsalt_foodsalt');
 recipes.removeByRecipeName('harvestcraft:zombiejerkyitem_itemsalt_dustsalt');
 recipes.removeByRecipeName('harvestcraft:zombiejerkyitem_itemsalt_foodsalt');
+
+// Flavored ice cream must start from plain ice cream, not its own output.
+val bowl = <ore:toolMixingbowl>;
+val iceCream = <harvestcraft:icecreamitem>;
+for flavor, ingredients in {
+  <harvestcraft:caramelicecreamitem>: [bowl, iceCream, <ore:foodCaramel>],
+  <harvestcraft:cherryicecreamitem>: [bowl, iceCream, <ore:cropCherry>],
+  <harvestcraft:chocolateicecreamitem>: [bowl, iceCream, <ore:foodCocoapowder>],
+  <harvestcraft:mintchocolatechipicecreamitem>: [bowl, iceCream, <ore:cropSpiceleaf>, <ore:foodChocolatebar>],
+  <harvestcraft:mochaicecreamitem>: [bowl, iceCream, <ore:cropCoffee>, <ore:foodCocoapowder>],
+  <harvestcraft:pistachioicecreamitem>: [bowl, iceCream, <ore:cropPistachio>],
+  <harvestcraft:strawberryicecreamitem>: [bowl, iceCream, <ore:cropStrawberry>],
+  <harvestcraft:vanillaicecreamitem>: [bowl, iceCream, <ore:foodVanilla>],
+} as IIngredient[][IItemStack] {
+  val id = flavor.definition.id;
+  recipes.removeByRecipeName(id);
+  recipes.addShapeless('plain_' ~ id.split(':')[1], flavor, ingredients);
+}
 
 // Remove all crop => seed recipes since seeds doesnt have actual usage except planting,
 // and planting available directly, without turning into seed
