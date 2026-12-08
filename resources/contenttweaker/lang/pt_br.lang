@@ -602,7 +602,7 @@ tooltips.lang.burn_in_fluid_chance=§3Queime vários §n%s§r§3 em §n%s§r§3
 tooltips.lang.infuse_bedrock=§3Clique com o botão direito com §n%s§r§3 sobre §n%s§r§3
 
 tooltips.lang.dropper_into_world=§cDerrubado no mundo ao morrer
-tooltips.lang.power_tier_7=§cEnergia Tier 7, §4qualquer cabo do IC2 explode
+tooltips.lang.power_tier_7=§cEnergia Tier 7
 tooltips.lang.fluid.corium=§aObtido ao derreter um Fission Reactor
 tooltips.lang.vanilla_tools=§4Ferramentas vanilla não funcionam. Use ferramentas do Tinkers' Construct
 tooltips.lang.cosmetic_equipment=§eEquipamento cosmético. Melhor usar materiais do TConstruct.
