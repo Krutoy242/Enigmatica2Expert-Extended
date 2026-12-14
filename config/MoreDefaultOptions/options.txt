@@ -8,7 +8,7 @@ guiScale:3
 particles:0
 bobView:false
 anaglyph3d:false
-maxFps:120
+maxFps:260
 fboEnable:true
 fancyGraphics:true
 ao:2
@@ -187,6 +187,7 @@ key_key.hei.bookmarkToTop:30:SHIFT:42
 key_key.hei.crafting:46:SHIFT:42
 key_key.hei.nextCategory:209:SHIFT:42
 key_key.hei.toggleBookmarkOverlay:0:NONE:
+key_key.hei.toggleGroupCollapse:45:SHIFT:42
 key_key.hotbar.1:2:NONE:
 key_key.hotbar.2:3:NONE:
 key_key.hotbar.3:4:NONE:
@@ -464,13 +465,17 @@ key_key.jei.toggleHideIngredientsWhenNotSearching:-99:CONTROL:29
 key_key.jei.transferRecipeGui:0:NONE:
 key_key.kami.cast_shield_focus:19:NONE:
 key_key.launchRocket:57:NONE:
+key_key.next_item.desc:0:NONE:
 key_key.open_basic_extended_wireless_crafting_terminal:0:NONE:
+key_key.open_danknull.desc:0:NONE:
 key_key.open_elite_extended_wireless_crafting_terminal:0:NONE:
 key_key.open_ultimate_extended_wireless_crafting_terminal:0:NONE:
 key_key.possiblybaubles.open_sack:47:NONE:
 key_key.possiblybaubles.toggle_magnet:49:NONE:
+key_key.previous_item.desc:0:NONE:
 key_key.retrieve_item.desc:-98:CONTROL:29
 key_key.start_craft.desc:-98:ALT:56
+key_key.togglehud.desc:0:NONE:
 key_key.toggleRocketFinder:47:NONE:
 key_key.toggleVisible:0:NONE:
 key_keybind.endermodpacktweaks.toggle:0:NONE:
