@@ -943,17 +943,6 @@ remakeCrucible('thaumiumingot', 'METALLURGY@2', <thaumcraft:ingot>, <ore:ingotLe
 // [Ash Block] from [Compressed Dust][+1]
 remakeCrucible('ash_block', 'HEDGEALCHEMY@3', <biomesoplenty:ash_block> * 9, <ore:compressed1xDust>, Aspects('🧨'));
 
-// Cheaper to less microcraftings
-// [Sanitizing Soap] from [Phial of Cognitio Essentia]*6[+2]
-mods.thaumcraft.Crucible.removeRecipe(<thaumcraft:sanity_soap>);
-mods.thaumcraft.Crucible.registerRecipe(
-  'SaneSoap', // Name
-  'SANESOAP', // Research
-  <thaumcraft:sanity_soap>, // Output
-  <ore:blockFlesh>, // Input
-  Aspects('60🧠 60❤️')
-);
-
 // [Sanity soap]
 mods.thaumcraft.Crucible.removeRecipe(<thaumcraft:sanity_soap>);
 mods.thaumcraft.Crucible.registerRecipe(
