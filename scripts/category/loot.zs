@@ -1,5 +1,5 @@
-// This script handles entity drops for entities that do not have a loot table.
-// You should usse scripts.lib.loot.tweak() whenever loot table exist.
+// This script handles entity drops for entities that do not have a working loot table.
+// You should use scripts.lib.loot.tweak() whenever a valid loot table exists.
 // It uses the EntityLivingDeathDropsEvent to add drops on the fly.
 
 #reloadable
@@ -33,6 +33,8 @@ val eventDrops as int[string][WeightedItemStack][IEntityDefinition] = {
   },
   <entity:botania:pixie>                   : { <jaopca:item_dusttinytitanium>: { min: 1, max: 3, playerOnly: 1 } },
   <entity:endreborn:chronologist>          : { <deepmoblearning:living_matter_extraterrestrial>: { min: 1, max: 2, playerOnly: 1 } },
+  // Jar loot table fails to parse in Forge 1.12.2 (missing pool "name")
+  <entity:netherendingores:netherfish>     : { <forestry:ash>: { min: 3, max: 12, playerOnly: 1, looting: 1 } },
   <entity:openblocks:mini_me>              : { <scalinghealth:crystalshard>: { min: 4, max: 8 } },
   <entity:plustic:blindbandit>             : { <randomthings:ingredient:13>: { min: 10, max: 30 } },
   <entity:plustic:supremeleader>           : { <mechanics:bursting_powder>: { min: 10, max: 30 } },
@@ -45,29 +47,34 @@ val eventDrops as int[string][WeightedItemStack][IEntityDefinition] = {
   <entity:twilightforest:unstable_ice_core>: { <forestry:crafting_material:5>: { min: 3, max: 9 } },
 };
 
+val eventDropsById as int[string][WeightedItemStack][string] = {};
+for entityDef, itemData in eventDrops {
+  if (isNull(entityDef)) continue;
+  eventDropsById[entityDef.id] = itemData;
+}
+
 events.register(function (event as crafttweaker.event.EntityLivingDeathDropsEvent) {
   if (isNull(event.entity) || isNull(event.entity.definition)) return;
+  val itemData = eventDropsById[event.entity.definition.id];
+  if (isNull(itemData)) return;
+
   val random = event.entity.world.random;
+  for wStack, dropData in itemData {
+    if (isNull(wStack)) continue;
+    if (!isNull(dropData.playerOnly) && dropData.playerOnly as int >= 1) {
+      val isPlayerKill = event.isRecentlyHit
+        || (!isNull(event.damageSource) && !isNull(event.damageSource.trueSource) && event.damageSource.trueSource instanceof IPlayer);
+      if (!isPlayerKill) continue;
+    }
 
-  for entityDef, itemData in eventDrops {
-    if (isNull(entityDef)) continue;
-    if (entityDef.id != event.entity.definition.id) continue;
-
-    for wStack, dropData in itemData {
-      if (isNull(wStack)) continue;
-      if (!isNull(dropData.playerOnly) && dropData.playerOnly as int >= 1) {
-        if (isNull(event.damageSource) || isNull(event.damageSource.trueSource) || !(event.damageSource.trueSource instanceof IPlayer)) {
-          continue;
-        }
-      }
-
-      if (wStack.chance >= 1.0f || random.nextFloat() < wStack.chance) {
-        val min = dropData.min as int;
-        val max = dropData.max as int;
-        val amount = min + random.nextInt(max - min + 1);
-        if (amount > 0) {
-          event.addItem(wStack.stack * amount);
-        }
+    if (wStack.chance >= 1.0f || random.nextFloat() < wStack.chance) {
+      val min = dropData.min as int;
+      val max = dropData.max as int;
+      val applyLooting = !isNull(dropData.looting) && dropData.looting as int >= 1;
+      val lootingBonus = (applyLooting && event.lootingLevel > 0) ? random.nextInt(event.lootingLevel + 1) : 0;
+      val amount = min + random.nextInt(max - min + 1) + lootingBonus;
+      if (amount > 0) {
+        event.addItem(wStack.stack * amount);
       }
     }
   }
