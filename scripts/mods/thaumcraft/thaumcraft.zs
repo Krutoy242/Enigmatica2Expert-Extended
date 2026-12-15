@@ -174,17 +174,6 @@ recipes.addShaped(<thaumcraft:baubles:6>,
     [<ore:leather>, <ore:clusterCopper>, <ore:leather>],
     [<ore:gemEmerald>, <thaumcraft:baubles:2>, <ore:gemEmerald>]]);
 
-// Salis Mundus visible recipe (actually not working)
-craft.shapeless(<thaumcraft:salis_mundus>, 'DEFCAB', {
-  A: utils.reuse(<minecraft:flint>),
-  B: utils.reuse(<minecraft:bowl>),
-  C: <ore:dustRedstone>,
-  D: getAnyVisCrystal('4', 0xFF0000, true),
-  E: getAnyVisCrystal('2', 0x00FF00, true),
-  F: getAnyVisCrystal('b', 0x00FFFF, true),
-}
-);
-
 // ---------------------------
 // Remake colored candles
 val candleColors = [
@@ -923,10 +912,6 @@ mods.thaumcraft.Infusion.registerRecipe(
  ╚═════╝╚═╝  ╚═╝ ╚═════╝  ╚═════╝╚═╝╚═════╝ ╚══════╝╚══════╝
 */
 
-scripts.jei.crafting_hints.addInsOutCatl([<minecraft:cauldron>, <thaumcraft:salis_mundus>], <thaumcraft:crucible>);
-scripts.jei.crafting_hints.addInsOutCatl([<ore:bookshelf>, <thaumcraft:salis_mundus>], <thaumcraft:thaumonomicon>);
-scripts.jei.crafting_hints.addInsOutCatl([<ore:workbench>, <thaumcraft:salis_mundus>], <thaumcraft:arcane_workbench>);
-
 function remakeCrucible(name as string, research as string, output as IItemStack, input as IIngredient, aspects as CTAspectStack[]) as void {
   mods.thaumcraft.Crucible.removeRecipe(output.anyAmount());
   mods.thaumcraft.Crucible.registerRecipe(name, research, output, input, aspects);
@@ -1233,8 +1218,6 @@ scripts.process.crushRock(<thaumicaugmentation:stone:2>,
 // Skyblock alt
 mods.thaumcraft.SalisMundus.addSingleConversion(<ore:plankWood>, <thaumcraft:plank_silverwood>);
 mods.thaumcraft.SalisMundus.addSingleConversion(<ore:logWood>, <thaumcraft:log_greatwood>);
-scripts.jei.crafting_hints.addInsOutCatl([<ore:plankWood>, <thaumcraft:salis_mundus>], <thaumcraft:plank_silverwood>);
-scripts.jei.crafting_hints.addInsOutCatl([<ore:logWood>, <thaumcraft:salis_mundus>], <thaumcraft:log_greatwood>);
 
 // Tattered scrolls alt recipe
 mods.astralsorcery.Altar.addConstellationAltarRecipe(
