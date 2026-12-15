@@ -1,4 +1,4 @@
-#modloaded loottweaker iceandfire
+#modloaded loottweaker iceandfire tconstruct
 #ignoreBracketErrors
 
 import crafttweaker.item.IItemStack;
@@ -42,6 +42,19 @@ scripts.lib.loot.addLootToPool('iceandfire:fire_dragon_male_cave', 'fire_dragon_
 scripts.lib.loot.addLootToPool('iceandfire:ice_dragon_female_cave', 'ice_dragon_cave', caveloot);
 scripts.lib.loot.addLootToPool('iceandfire:ice_dragon_male_cave', 'ice_dragon_cave', caveloot);
 
+scripts.lib.loot.replaceWithMaterialParts(
+  'iceandfire:ice_dragon_female_cave',
+  'ice_dragon_cave',
+  ['iceandfire:silver_sword'],
+  {
+    <tconstruct:sword_blade> : 3,
+    <tconstruct:wide_guard>  : 1,
+    <tconstruct:tool_rod>    : 1,
+  },
+  'silver'
+);
+
+scripts.lib.loot.removeEtriesFromPool('iceandfire:myrmex_trash_chest', 'myrmex_trash_chest', ['iceandfire:silver_ore', 'iceandfire:sapphire_gem']);
 scripts.lib.loot.addLootToPool('iceandfire:myrmex_trash_chest', 'myrmex_trash_chest', {
   <harvestcraft:aridgarden>                                    : [20, 0, 1, 1],
   <harvestcraft:frostgarden>                                   : [20, 0, 1, 1],
@@ -131,6 +144,12 @@ scripts.lib.loot.addLootToPool('iceandfire:cyclops_cave', 'cyclops_cave', {
   <enderio:item_inventory_charger_vibrant>.withTag({ 'enderio.darksteel.upgrade.energyUpgrade': { level: 3, energy: 125000000 } }): [2,  2, 1, 1],
 });
 
+scripts.lib.loot.removeEtriesFromPool('iceandfire:hydra_cave', 'hydra_cave', [
+  'minecraft:chainmail_helmet',
+  'minecraft:chainmail_chestplate',
+  'minecraft:chainmail_leggings',
+  'minecraft:chainmail_boots',
+]);
 scripts.lib.loot.addLootToPool('iceandfire:hydra_cave', 'hydra_cave', {
   FluidCell('liquid_sunshine')        : [1,  1, 1, 10],
   <contenttweaker:empowered_phosphor> : [10, 0, 1, 10],

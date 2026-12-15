@@ -19,11 +19,6 @@ for item in [
   'iceandfire:silver_ingot',
   'iceandfire:sapphire_gem',
 
-  'immersiveengineering:pickaxe_steel',
-  'immersiveengineering:shovel_steel',
-  'immersiveengineering:axe_steel',
-  'immersiveengineering:sword_steel',
-
   'minecraft:iron_pickaxe',
   'minecraft:iron_sword',
   'minecraft:milk_bucket',
@@ -47,6 +42,11 @@ for item in [
   'minecraft:leather_chestplate',
   'minecraft:leather_leggings',
   'minecraft:leather_boots',
+
+  'minecraft:chainmail_helmet',
+  'minecraft:chainmail_chestplate',
+  'minecraft:chainmail_leggings',
+  'minecraft:chainmail_boots',
 
   'twilightforest:uncrafting_table',
   'enderio:item_dark_steel_sword',
@@ -75,10 +75,8 @@ for item in [
   'minecraft:wooden_pickaxe',
   'minecraft:wooden_shovel',
   'minecraft:wooden_sword',
-  'minecraft:iron_sword',
   'minecraft:bow',
   'minecraft:iron_axe',
-  'minecraft:iron_pickaxe',
   'minecraft:iron_shovel',
 ] as string[] {
   mods.ltt.LootTable.removeGlobalItem(item);

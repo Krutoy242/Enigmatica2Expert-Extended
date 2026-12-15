@@ -1,4 +1,4 @@
-#modloaded loottweaker twilightforest
+#modloaded loottweaker twilightforest tconstruct conarm
 #ignoreBracketErrors
 
 // Add Little Blueprints to Aurora caches
@@ -14,6 +14,29 @@ scripts.lib.loot.addLootToPool('twilightforest:structures/tree_cache/uncommon', 
 });
 
 scripts.lib.loot.tweak('twilightforest:entities/helmet_crab', 'fish', 'minecraft:fish', null, [<harvestcraft:crabrawitem>], [1, 3], false, 1, true);
+
+val steeleafArmorEntries as string[] = [
+  'twilightforest:steeleaf_helmet',
+  'twilightforest:steeleaf_chestplate',
+  'twilightforest:steeleaf_leggings',
+  'twilightforest:steeleaf_boots',
+];
+
+for table in [
+  'twilightforest:structures/darktower_key/uncommon',
+  'twilightforest:structures/labyrinth_room/uncommon',
+  'twilightforest:structures/stronghold_room/uncommon',
+] as string[] {
+  scripts.lib.loot.replaceArmorWithConArm(table, 'main', steeleafArmorEntries, 'steeleaf');
+  scripts.lib.loot.replaceWithMaterialParts(table, 'main', ['twilightforest:steeleaf_pickaxe'], { <tconstruct:pick_head>: 1 }, 'steeleaf');
+}
+
+scripts.lib.loot.replaceArmorWithConArm('twilightforest:structures/labyrinth_vault/uncommon', 'main', steeleafArmorEntries, 'steeleaf');
+scripts.lib.loot.replaceWithMaterialParts('twilightforest:structures/labyrinth_vault/rare', 'main', ['twilightforest:steeleaf_pickaxe'], { <tconstruct:pick_head>: 1 }, 'steeleaf');
+
+// Remove empty vanilla-only armor/tool pools stripped by purge_loot
+scripts.lib.loot.removePools('twilightforest:entities/boggard', ['boots', 'pick']);
+scripts.lib.loot.removePools('twilightforest:entities/lich', ['bling']);
 scripts.lib.loot.tweak('twilightforest:entities/deer', 'meat', 'twilightforest:raw_venison', null, [<harvestcraft:venisonrawitem>], [1, 3], false, 1, true);
 
 scripts.lib.loot.tweak('twilightforest:entities/ice_crystal', 'main', null, null, [<iceandfire:dragon_ice>], [1, 3]);

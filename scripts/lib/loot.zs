@@ -106,6 +106,85 @@ function addLootToPool(tableName as string, poolName as string, lootTable as int
   }
 }
 
+function replaceWithMaterialParts(
+  tableName as string,
+  poolName as string,
+  removeEntries as string[],
+  partsWeights as int[IItemStack],
+  material as string,
+  luckQuality as int = 0,
+  minCount as int = 1,
+  maxCount as int = 1
+) as void {
+  if (isNull(material) || material.length == 0) {
+    logger.logWarning('loot.zs: empty material while replacing entries in ' ~ tableName ~ ' (' ~ poolName ~ '); skipping');
+    return;
+  }
+  if (isNull(partsWeights)) {
+    logger.logWarning('loot.zs: null partsWeights while replacing entries in ' ~ tableName ~ ' (' ~ poolName ~ ') for material ' ~ material ~ '; skipping');
+    return;
+  }
+  if (minCount <= 0 || maxCount < minCount) {
+    logger.logWarning('loot.zs: invalid count range [' ~ minCount ~ ', ' ~ maxCount ~ '] in ' ~ tableName ~ ' (' ~ poolName ~ '); skipping');
+    return;
+  }
+  var validCount = 0;
+  for base, weight in partsWeights {
+    if (isNull(base)) {
+      logger.logWarning('loot.zs: null part item while replacing entries in ' ~ tableName ~ ' (' ~ poolName ~ ') for material ' ~ material);
+      continue;
+    }
+    if (weight <= 0) continue;
+    validCount += 1;
+  }
+  if (validCount == 0) {
+    logger.logWarning('loot.zs: no valid replacement parts for ' ~ tableName ~ ' (' ~ poolName ~ ') material ' ~ material ~ '; skipping removal');
+    return;
+  }
+  val pool = LootTweaker.getTable(tableName).getPool(poolName);
+  if (!isNull(removeEntries)) {
+    for entry in removeEntries {
+      if (isNull(entry) || entry.length == 0) continue;
+      pool.removeEntry(entry);
+    }
+  }
+  for base, weight in partsWeights {
+    if (isNull(base) || weight <= 0) continue;
+    val part = base.updateTag({ Material: material });
+    val metaSuffix = part.damage != 0 ? ('_' ~ part.damage) : '';
+    val entryName = part.definition.id ~ metaSuffix ~ '_' ~ material;
+    pool.addItemEntry(
+      part,
+      weight,
+      luckQuality,
+      [Functions.setCount(minCount, maxCount)],
+      [],
+      entryName
+    );
+  }
+}
+
+function replaceArmorWithConArm(
+  tableName as string,
+  poolName as string,
+  removeEntries as string[],
+  material as string,
+  coreWeight as int = 1,
+  plateWeight as int = 1,
+  trimWeight as int = 1,
+  luckQuality as int = 0
+) as void {
+  val armorParts as int[IItemStack] = {
+    <conarm:helmet_core>   : coreWeight,
+    <conarm:chest_core>    : coreWeight,
+    <conarm:leggings_core> : coreWeight,
+    <conarm:boots_core>    : coreWeight,
+    <conarm:armor_plate>   : plateWeight,
+    <conarm:armor_trim>    : trimWeight,
+  };
+  replaceWithMaterialParts(tableName, poolName, removeEntries, armorParts, material, luckQuality);
+}
+
 function addSpecialTool(tableName as string, tool as IItemStack, materials as string[], displayName as string) as void {
   val pool = LootTweaker.getTable(tableName).addPool('specialTool', 1.0f, 1.0f, 0.0f, 0.0f);
   pool.addConditions([Conditions.randomChance(0.05)]);
