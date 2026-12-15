@@ -6,7 +6,6 @@ import crafttweaker.item.WeightedItemStack;
 import crafttweaker.entity.IEntityDefinition;
 
 val toRemove = [
-  <twilightforest:knightmetal_chestplate>,
   <twilightforest:steeleaf_boots>,
   <twilightforest:steeleaf_chestplate>,
   <twilightforest:steeleaf_helmet>,

@@ -206,9 +206,6 @@ twilightforest:fiery_chestplate
 twilightforest:fiery_helmet
 twilightforest:fiery_leggings
 twilightforest:fiery_pickaxe
-twilightforest:knightmetal_boots
-twilightforest:knightmetal_helmet
-twilightforest:knightmetal_leggings
 valkyrielib:modifier_component
 valkyrielib:modifier_speed
 warptheory:item_cleanser_minor

@@ -628,7 +628,16 @@ for cosmetic in [
   <iceandfire:tide_teal_chestplate>,
   <iceandfire:tide_teal_helmet>,
   <iceandfire:tide_teal_leggings>,
+  <iceandfire:armor_silver_metal_boots>,
+  <iceandfire:armor_silver_metal_chestplate>,
+  <iceandfire:armor_silver_metal_helmet>,
+  <iceandfire:armor_silver_metal_leggings>,
+  <twilightforest:knightmetal_boots>,
+  <twilightforest:knightmetal_chestplate>,
+  <twilightforest:knightmetal_helmet>,
+  <twilightforest:knightmetal_leggings>,
 ] as IItemStack[] {
+  if (isNull(cosmetic)) continue;
   cosmetic.maxDamage = 1;
   for i in 2 .. 10 { cosmetic.removeTooltipLine(i); }
   scripts.lib.tooltip.desc.tooltip(cosmetic, 'cosmetic_equipment');
