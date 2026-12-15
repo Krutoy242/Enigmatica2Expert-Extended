@@ -39,19 +39,18 @@ scripts.lib.loot.removePools('twilightforest:entities/boggard', ['boots', 'pick'
 scripts.lib.loot.removePools('twilightforest:entities/lich', ['bling']);
 scripts.lib.loot.tweak('twilightforest:entities/deer', 'meat', 'twilightforest:raw_venison', null, [<harvestcraft:venisonrawitem>], [1, 3], false, 1, true);
 
-scripts.lib.loot.tweak('twilightforest:entities/ice_crystal', 'main', null, null, [<iceandfire:dragon_ice>], [1, 3]);
-scripts.lib.loot.tweak('twilightforest:entities/pinch_beetle', 'main', null, null, [<thermalfoundation:material:2051>], [1, 3]);
-scripts.lib.loot.tweak('twilightforest:entities/redcap_sapper', 'main', null, null, [<tconevo:material> % 50], [1, 2], true);
-scripts.lib.loot.tweak('twilightforest:entities/redcap', 'main', null, null, [<tconevo:material> % 50], [1, 2], true);
-scripts.lib.loot.tweak('twilightforest:entities/slime_beetle', 'main', null, null, [<tconstruct:materials:9>], [1, 3]);
-scripts.lib.loot.tweak('twilightforest:entities/wraith', 'main', null, null, [<enderio:block_holier_fog>], [10, 40]);
-scripts.lib.loot.tweak('twilightforest:entities/tower_broodling', 'main', null, null, [<plustic:osgloglasnugget> % 50], [1, 3], true);
-scripts.lib.loot.tweak('twilightforest:entities/tower_golem', 'main', null, null, [<mekanism:enrichedalloy> % 50], [1, 2], true);
-scripts.lib.loot.tweak('twilightforest:entities/harbinger_cube', 'main', null, null, [<appliedenergistics2:material:20>], [1, 3]);
-scripts.lib.loot.tweak('twilightforest:entities/squirrel', 'main', null, null, [
-  <harvestcraft:chestnutitem> % 30,
-  <harvestcraft:hazelnutitem> % 30,
-  <harvestcraft:nutmegitem> % 30,
-  <harvestcraft:peanutitem> % 30,
-  <harvestcraft:waterchestnutitem> % 30,
-], [1, 1]);
+scripts.lib.loot.addDrop('twilightforest:entities/ice_crystal', 'e2ee_dragon_ice', <iceandfire:dragon_ice>, [1, 3]);
+scripts.lib.loot.addDrop('twilightforest:entities/pinch_beetle', 'e2ee_blitz_powder', <thermalfoundation:material:2051>, [1, 3]);
+scripts.lib.loot.addDrop('twilightforest:entities/redcap', 'e2ee_tconevo_material', <tconevo:material> % 50, [1, 2], true);
+scripts.lib.loot.addDrop('twilightforest:entities/slime_beetle', 'e2ee_slime_crystal', <tconstruct:materials:9>, [1, 3]);
+scripts.lib.loot.addDrop('twilightforest:entities/wraith', 'e2ee_holier_fog', <enderio:block_holier_fog>, [10, 40]);
+scripts.lib.loot.addDrop('twilightforest:entities/tower_broodling', 'e2ee_osgloglasnugget', <plustic:osgloglasnugget> % 50, [1, 3], true);
+scripts.lib.loot.addDrop('twilightforest:entities/tower_golem', 'e2ee_enrichedalloy', <mekanism:enrichedalloy> % 50, [1, 2], true);
+scripts.lib.loot.addDrop('twilightforest:entities/harbinger_cube', 'e2ee_printed_silicon', <appliedenergistics2:material:20>, [1, 3]);
+scripts.lib.loot.addChoicePool('twilightforest:entities/squirrel', 'e2ee_nuts', [
+  <harvestcraft:chestnutitem>,
+  <harvestcraft:hazelnutitem>,
+  <harvestcraft:nutmegitem>,
+  <harvestcraft:peanutitem>,
+  <harvestcraft:waterchestnutitem>,
+], [1, 1], 0.3f, false, true);

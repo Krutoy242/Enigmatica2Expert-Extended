@@ -29,6 +29,9 @@ function tweak(
   poolWeight as int = 1,
   furnaceSmelt as bool = false
 ) {
+  if (isNull(entryToRemove)) {
+    logger.logWarning('loot.zs: tweak() without entryToRemove on ' ~ table ~ ' (' ~ poolStr ~ '); use addDrop()/addChoicePool() for additive drops');
+  }
   // Current pool
   val pool = LootTweaker.getTable(table).getPool(poolStr);
   // Remove old drops if specified
@@ -71,6 +74,102 @@ function tweak(
   if (!isNull(itemToRemove)) {
     Purge(utils.smelt(itemToRemove)).furn();
     Purge(itemToRemove);
+  }
+}
+
+// Add an independent drop in a dedicated 1-roll pool.
+// Do not use 'main' for additive drops: Actually Additions adds an empty 5-10 roll 'main' pool to every table without one.
+function addDrop(
+  tableName as string,
+  poolName as string,
+  itemToAdd as WeightedItemStack,
+  minMax as int[],
+  isByPlayer as bool = false,
+  applyLooting as bool = true,
+  furnaceSmelt as bool = false
+) as void {
+  if (isNull(itemToAdd) || isNull(itemToAdd.stack)) return;
+  if (isNull(minMax) || minMax.length < 2 || minMax[0] < 0 || minMax[1] < minMax[0]) {
+    logger.logWarning('loot.zs: invalid minMax in addDrop() on ' ~ tableName ~ ' (' ~ poolName ~ '); skipping');
+    return;
+  }
+  if (itemToAdd.chance <= 0.0f) {
+    logger.logWarning('loot.zs: non-positive chance in addDrop() on ' ~ tableName ~ ' (' ~ poolName ~ '); skipping');
+    return;
+  }
+  val pool = LootTweaker.getTable(tableName).addPool(poolName, 1.0f, 1.0f, 0.0f, 0.0f);
+
+  var conditions = isByPlayer ? [Conditions.killedByPlayer()] : [];
+  if (itemToAdd.chance < 1.0f) {
+    conditions += Conditions.randomChance(itemToAdd.chance);
+  }
+  if (conditions.length > 0) {
+    pool.addConditions(conditions);
+  }
+
+  var functions = [Functions.setCount(minMax[0], minMax[1])] as LootFunction[];
+  if (applyLooting) {
+    functions += Functions.lootingEnchantBonus(0, 1, 0);
+  }
+  if (furnaceSmelt) {
+    functions += {
+      'function': 'minecraft:furnace_smelt',
+      conditions: [
+        {
+          properties: { 'minecraft:on_fire': true },
+          entity    : 'this',
+          condition : 'minecraft:entity_properties',
+        },
+      ],
+    } as LootFunction;
+  }
+
+  pool.addItemEntry(itemToAdd.stack, 1, 0, functions, [], poolName);
+}
+
+// Add a mutually exclusive 1-of-N drop in a dedicated 1-roll pool.
+// poolChance is applied to the whole pool; all entries have equal weight.
+function addChoicePool(
+  tableName as string,
+  poolName as string,
+  itemsToAdd as IItemStack[],
+  minMax as int[],
+  poolChance as float = 1.0f,
+  isByPlayer as bool = false,
+  applyLooting as bool = false
+) as void {
+  if (isNull(itemsToAdd) || itemsToAdd.length == 0) return;
+  if (isNull(minMax) || minMax.length < 2 || minMax[0] < 0 || minMax[1] < minMax[0]) {
+    logger.logWarning('loot.zs: invalid minMax in addChoicePool() on ' ~ tableName ~ ' (' ~ poolName ~ '); skipping');
+    return;
+  }
+  if (poolChance <= 0.0f) {
+    logger.logWarning('loot.zs: non-positive poolChance in addChoicePool() on ' ~ tableName ~ ' (' ~ poolName ~ '); skipping');
+    return;
+  }
+  var validCount = 0;
+  for stack in itemsToAdd {
+    if (!isNull(stack)) validCount += 1;
+  }
+  if (validCount == 0) return;
+  val pool = LootTweaker.getTable(tableName).addPool(poolName, 1.0f, 1.0f, 0.0f, 0.0f);
+
+  var conditions = isByPlayer ? [Conditions.killedByPlayer()] : [];
+  if (poolChance < 1.0f) {
+    conditions += Conditions.randomChance(poolChance);
+  }
+  if (conditions.length > 0) {
+    pool.addConditions(conditions);
+  }
+
+  var functions = [Functions.setCount(minMax[0], minMax[1])] as LootFunction[];
+  if (applyLooting) {
+    functions += Functions.lootingEnchantBonus(0, 1, 0);
+  }
+
+  for i, stack in itemsToAdd {
+    if (isNull(stack)) continue;
+    pool.addItemEntry(stack, 1, 0, functions, [], poolName ~ '_' ~ i);
   }
 }
 

@@ -30,7 +30,7 @@ scripts.jei.crafting_hints.addInsOutCatl(
 // --------------------------------
 
 scripts.lib.loot.tweak('betteranimalsplus:wolf_timber', 'wolf_timber', 'betteranimalsplus:wolf_pelt_timber', null, [<betteranimalsplus:wolf_pelt_timber>], [1, 3]);
-scripts.lib.loot.tweak('twilightforest:entities/deer', 'main', null, null, [<betteranimalsplus:antler> % 50], [1, 1], true);
+scripts.lib.loot.addDrop('twilightforest:entities/deer', 'e2ee_antler', <betteranimalsplus:antler> % 50, [1, 1], true);
 
 <ore:pelt>.addItems([
   <betteranimalsplus:bear_skin_black>,
@@ -64,8 +64,11 @@ recipes.addShapeless('Venison conversion 1', <betteranimalsplus:venisonraw>, [<h
 recipes.addShapeless('Venison conversion 2', <harvestcraft:venisonrawitem>, [<betteranimalsplus:venisonraw>]);
 
 scripts.lib.loot.tweak('betteranimalsplus:nautilus', 'nautilus', 'minecraft:fish', null, [<harvestcraft:oysterrawitem>], [1, 3]);
-scripts.lib.loot.tweak('betteranimalsplus:crab', 'crab', 'betteranimalsplus:crab_meat_raw', <betteranimalsplus:crab_meat_raw>, [<harvestcraft:crabrawitem>], [1, 3]);
-scripts.lib.loot.tweak('betteranimalsplus:hirschgeist', 'hirschgeist', null, null, [<randomthings:ingredient:2>, <mysticalagriculture:crafting:2>], [16, 64], false, 200);
+scripts.lib.loot.tweak('betteranimalsplus:crab', 'crab', 'betteranimalsplus:crab_meat_raw', <betteranimalsplus:crab_meat_raw>, [<harvestcraft:crabrawitem>], [1, 3], false, 2, true);
+scripts.lib.loot.removeEtriesFromPool('betteranimalsplus:hirschgeist', 'hirschgeist', ['minecraft:bone']);
+scripts.lib.loot.addDrop('betteranimalsplus:hirschgeist', 'e2ee_ectoplasm', <randomthings:ingredient:2>, [16, 64]);
+scripts.lib.loot.addDrop('betteranimalsplus:hirschgeist', 'e2ee_intermedium_essence', <mysticalagriculture:crafting:2>, [16, 64]);
+scripts.lib.loot.addDrop('betteranimalsplus:hirschgeist', 'e2ee_blue_bone', <thaumadditions:blue_bone>, [1, 4]);
 
 // [Raw Turkey] from [Raw Turkey]
 craft.make(<betteranimalsplus:turkey_raw>, ['pretty',

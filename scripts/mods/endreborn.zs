@@ -6,7 +6,7 @@ import crafttweaker.item.IItemStack;
 furnace.addRecipe(<endreborn:item_ingot_wolframium>, <qmd:dust>, 4.0);
 
 // Mage-Barclay
-scripts.lib.loot.tweak('endreborn:lord', 'main', null, null, [<storagedrawers:upgrade_storage:4>], [1, 2], true);
+scripts.lib.loot.addDrop('endreborn:lord', 'e2ee_drawer_upgrade', <storagedrawers:upgrade_storage:4>, [1, 2], true);
 
 // Remove hammer recipes
 for recipeName in [

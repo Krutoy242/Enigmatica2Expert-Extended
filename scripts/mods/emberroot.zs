@@ -6,23 +6,23 @@ import crafttweaker.item.IItemStack;
 import crafttweaker.player.IPlayer;
 import crafttweaker.util.Math;
 
-scripts.lib.loot.tweak('emberroot:entity/fairy_blue'     , 'main', null                    , null, [<astralsorcery:itemusabledust>]        , [1, 6], true);
-scripts.lib.loot.tweak('emberroot:entity/fairy_green'    , 'main', null                    , null, [<astralsorcery:itemusabledust>]        , [1, 6], true);
-scripts.lib.loot.tweak('emberroot:entity/fairy_orange'   , 'main', null                    , null, [<astralsorcery:itemusabledust>]        , [1, 6], true);
-scripts.lib.loot.tweak('emberroot:entity/fairy_pink'     , 'main', null                    , null, [<astralsorcery:itemusabledust>]        , [1, 6], true);
-scripts.lib.loot.tweak('emberroot:entity/fairy_purple'   , 'main', null                    , null, [<astralsorcery:itemusabledust>]        , [1, 6], true);
-scripts.lib.loot.tweak('emberroot:entity/fairy_red'      , 'main', null                    , null, [<astralsorcery:itemusabledust>]        , [1, 6], true);
-scripts.lib.loot.tweak('emberroot:entity/fairy_yellow'   , 'main', null                    , null, [<astralsorcery:itemusabledust>]        , [1, 6], true);
+scripts.lib.loot.addDrop('emberroot:entity/fairy_blue'     , 'e2ee_usabledust', <astralsorcery:itemusabledust>        , [1, 6], true);
+scripts.lib.loot.addDrop('emberroot:entity/fairy_green'    , 'e2ee_usabledust', <astralsorcery:itemusabledust>        , [1, 6], true);
+scripts.lib.loot.addDrop('emberroot:entity/fairy_orange'   , 'e2ee_usabledust', <astralsorcery:itemusabledust>        , [1, 6], true);
+scripts.lib.loot.addDrop('emberroot:entity/fairy_pink'     , 'e2ee_usabledust', <astralsorcery:itemusabledust>        , [1, 6], true);
+scripts.lib.loot.addDrop('emberroot:entity/fairy_purple'   , 'e2ee_usabledust', <astralsorcery:itemusabledust>        , [1, 6], true);
+scripts.lib.loot.addDrop('emberroot:entity/fairy_red'      , 'e2ee_usabledust', <astralsorcery:itemusabledust>        , [1, 6], true);
+scripts.lib.loot.addDrop('emberroot:entity/fairy_yellow'   , 'e2ee_usabledust', <astralsorcery:itemusabledust>        , [1, 6], true);
 scripts.lib.loot.tweak('emberroot:entity/golem_blue'     , 'main', 'minecraft:iron_nugget' , null, [<extrautils2:unstableingots:1>]        , [2, 4]);
 scripts.lib.loot.tweak('emberroot:entity/golem_green'    , 'main', 'minecraft:gunpowder'   , null, [<tconstruct:nuggets:5>]     , [2, 8]);
 scripts.lib.loot.tweak('emberroot:entity/golem_orange'   , 'main', 'minecraft:coal'        , null, [<mekanism:nugget:3>]                   , [3, 14]);
 scripts.lib.loot.tweak('emberroot:entity/golem_purple'   , 'main', 'minecraft:spider_eye'  , null, [<mechanics:heavy_nugget>]              , [5, 24]);
 scripts.lib.loot.tweak('emberroot:entity/golem_red'      , 'main', 'minecraft:redstone'    , null, [<enderio:item_alloy_nugget:4>]         , [1, 4]);
 scripts.lib.loot.tweak('emberroot:entity/golem_yellow'   , 'main', 'minecraft:gold_nugget' , null, [<thermalfoundation:material:228>]      , [8, 18]);
-scripts.lib.loot.tweak('emberroot:entity/skeleton_frozen', 'main', 'minecraft:ice'         , null, [<smelteryio:iceball> ?? <iceandfire:dragon_ice>]               , [1, 6]);
+scripts.lib.loot.tweak('emberroot:entity/skeleton_frozen', 'main', 'minecraft:ice'         , null, [<smelteryio:iceball> ?? <iceandfire:dragon_ice>]               , [1, 6], false, 2);
 scripts.lib.loot.tweak('emberroot:entity/sprite_mini'    , 'main', 'minecraft:rotten_flesh', null, [<mysticalagriculture:nature_essence>]  , [1, 3]);
 scripts.lib.loot.tweak('emberroot:entity/sprite_normal'  , 'main', 'minecraft:rotten_flesh', null, [<mysticalagriculture:dye_essence>]     , [2, 7]);
-scripts.lib.loot.tweak('emberroot:entity/sprite_greater' , 'main', null                    , null, [<mysticalagriculture:platinum_essence>], [1, 3]);
+scripts.lib.loot.addDrop('emberroot:entity/sprite_greater', 'e2ee_platinum_essence', <mysticalagriculture:platinum_essence>, [1, 3]);
 
 function getLooting(dmgSource as IDamageSource) as int {
   val immediateSource = dmgSource.getImmediateSource();
@@ -64,10 +64,10 @@ function getLooting(dmgSource as IDamageSource) as int {
   val numDrops = deerEntity.world.random.nextInt(0, 2 + looting) as int;
   return numDrops > 0 ? <minecraft:leather>.withAmount(numDrops) : null;
 });
-scripts.lib.loot.tweak('emberroot:entity/hero', 'main', null, null, [
-  <actuallyadditions:item_void_bag> % 10,
-  <cyclicmagic:charm_void> % 10,
-  <cyclicmagic:sack_ender> % 10,
-  <cyclicmagic:storage_bag> % 10,
-  <thermalexpansion:satchel:100> % 10,
-], [1, 1], true);
+scripts.lib.loot.addChoicePool('emberroot:entity/hero', 'e2ee_hero_bags', [
+  <actuallyadditions:item_void_bag>,
+  <cyclicmagic:charm_void>,
+  <cyclicmagic:sack_ender>,
+  <cyclicmagic:storage_bag>,
+  <thermalexpansion:satchel:100>,
+], [1, 1], 0.1f, true);

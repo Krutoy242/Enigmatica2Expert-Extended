@@ -16,4 +16,4 @@ scripts.lib.loot.tweak('quark:entities/crab', 'legs', 'quark:crab_leg', null, [<
 
 //scripts.lib.loot.removePools('quark:entities/frog', ['main']);
 //LootTweaker.getTable('quark:entities/frog').addPool("meat", 1, 1, 0, 0);
-scripts.lib.loot.tweak('quark:entities/frog', 'main', null, null, [<quark:frog_leg>], [1,2], false, 1, true);
+scripts.lib.loot.tweak('quark:entities/frog', 'main', 'quark:frog_leg', null, [<quark:frog_leg>], [1,2], false, 1, true);
