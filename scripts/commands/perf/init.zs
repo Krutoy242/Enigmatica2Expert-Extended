@@ -7,7 +7,8 @@ import crafttweaker.server.IServer;
 import mods.zenutils.command.ZenCommand;
 import mods.zenutils.command.ZenUtilsCommandSender;
 
-import scripts.lib.command.senderAsPlayerOrNull;
+import scripts.lib.command.isPlayerSender;
+import scripts.lib.command.resolveTargetPlayer;
 
 val x = scripts.commands.build.Command('perf');
 x.prefix = '§6[§e⚡§6] ';
@@ -25,12 +26,15 @@ x.addSubCommand(
   'chunks',
   'information about §lloaded chunks',
   function (command as ZenCommand, server as IServer, sender as ZenUtilsCommandSender, args as string[]) as IData {
-    val player = senderAsPlayerOrNull(sender);
+    val fromPlayer = isPlayerSender(sender);
+    val player = fromPlayer
+      ? resolveTargetPlayer(server, sender, [] as string[], 1)
+      : resolveTargetPlayer(server, sender, args, 1);
     if (isNull(player)) {
-      sender.sendMessage('§c/perf chunks requires a player sender (sends a render packet to your client).');
+      sender.sendMessage('§cUsage from console: /perf chunks <player> (sends render packet to target client).');
       return null;
     }
-    return scripts.commands.perf.chunks.show(player);
+    return scripts.commands.perf.chunks.show(sender, player, !fromPlayer);
   }
 );
 
@@ -47,13 +51,18 @@ x.addSubCommand(
   'information about §lclaimed chunks',
   function (command as ZenCommand, server as IServer, sender as ZenUtilsCommandSender, args as string[]) as IData {
     var page = 1;
-    if (args.length > 1) {
-      val pageNum = args[1] as int;
-      if (pageNum > 0) {
-        page = pageNum;
-      }
+    if (args.length > 1 && args[1].matches('^[1-9]\\d*$')) {
+      page = args[1] as int;
     }
     return scripts.commands.perf.claimed.show(sender, page);
+  }
+);
+
+x.addSubCommand(
+  'audit',
+  'classify loaded chunks by §lretention cause',
+  function (command as ZenCommand, server as IServer, sender as ZenUtilsCommandSender, args as string[]) as IData {
+    return scripts.commands.perf.audit.show(sender);
   }
 );
 

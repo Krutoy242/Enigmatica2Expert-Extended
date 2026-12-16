@@ -4,6 +4,7 @@
 #sideonly client
 
 import crafttweaker.data.IData;
+import crafttweaker.util.Math.floor;
 import mods.zenutils.NetworkHandler;
 
 import scripts.commands.build.isClose;
@@ -12,8 +13,6 @@ import scripts.commands.perf.util.tpMessage;
 import scripts.commands.perf.util.sortArrayBy;
 import scripts.commands.perf.util.naturalInt;
 
-// ⓪➀➁➂➃➄➅➆➇➈➉
-
 NetworkHandler.registerServer2ClientMessage('perf_chunks', function (player, byteBuf) {
   show(byteBuf.readData());
 });
@@ -21,7 +20,7 @@ NetworkHandler.registerServer2ClientMessage('perf_chunks', function (player, byt
 static CHUNK_GROUP_DIST as int = 28;
 
 function show(data as IData) as void {
-  val messenger = Messenger(data.titles.asList(), data.viewDistance);
+  val messenger = Messenger(data.titles.asList());
 
   for worldData in data.worlds.asList() {
     if (isNull(worldData)) continue;
@@ -29,27 +28,19 @@ function show(data as IData) as void {
 
     val chunkArr = worldData.chunks.asIntArray();
     for group in getGroups(chunkArr) {
-      if (utils.DEBUG) {
-        var s = '';
-        for c in group { s ~= `${c} `; }
-      }
-
       val minMax = [2147483647, 2147483647, -2147483646, -2147483646] as int[];
 
-      // Iterate each group element to find boundaries
       for index in group {
         minMaxing(minMax, chunkArr[index * 2], chunkArr[index * 2 + 1]);
       }
       val width = minMax[2] - minMax[0] + 1;
       val height = minMax[3] - minMax[1] + 1;
 
-      // Pack closest chunks together in straightened 2d array
       val pack = intArrayOf(width * height, -1);
       for index in group {
         pack[(chunkArr[index * 2] - minMax[0]) + (chunkArr[index * 2 + 1] - minMax[1]) * width] = index;
       }
 
-      // Compose for message
       messenger.pushGroup(pack, width, chunkArr);
     }
   }
@@ -58,31 +49,28 @@ function show(data as IData) as void {
 }
 
 function getGroups(chunks as int[]) as int[][] {
-  // Gather "score" of chunks - how many and how close other chunks are
   val chunkCount = chunks.length / 2;
   val neighbours = intArrayOf(chunkCount, 0);
   for i in 0 .. chunkCount {
     val x1 = chunks[i * 2];
     val z1 = chunks[i * 2 + 1];
 
-    // Summarize scores for each chunk
     for j in 0 .. chunkCount {
       if (i == j) continue;
       val x2 = chunks[j * 2];
       val z2 = chunks[j * 2 + 1];
       if (isClose(x1, z1, x2, z2, CHUNK_GROUP_DIST / 2)) {
         val dist = pow((pow(x2 - x1, 2) + pow(z2 - z1, 2)) as double, 0.5) as int;
-        neighbours[i] = neighbours[i] + pow(1.9, CHUNK_GROUP_DIST - dist);
+        val diff = CHUNK_GROUP_DIST - dist;
+        if (diff > 0) neighbours[i] = neighbours[i] + diff * diff;
       }
     }
   }
 
-  // Gather score and indexes together to sort them
   val sortedIndexes = sortArrayBy(neighbours, function (count as int, i as int) as string {
     return `${naturalInt(count)} ${naturalInt(1073741823 - chunks[i * 2])}:${naturalInt(1073741823 - chunks[i * 2 + 1])} ${i}`;
   });
 
-  // Group indexes
   var groups = [] as int[][];
   val alreadyAdded = boolArrayOf(sortedIndexes.length, false);
   for i, indexI in sortedIndexes {
@@ -108,36 +96,6 @@ function getGroups(chunks as int[]) as int[][] {
   return groups;
 }
 
-function getGroupSize(
-  startIndex as int,
-  firstChunkIndex as int,
-  sortedChunks as string[],
-  chunkArr as int[]
-) as int {
-  val x1 = chunkArr[firstChunkIndex * 2];
-  val z1 = chunkArr[firstChunkIndex * 2 + 1];
-  val minMax = [x1, z1, x1, z1] as int[];
-
-  var j = startIndex;
-  while true {
-    if (j + 1 >= sortedChunks.length) return j;
-
-    val nextIndex = sortedChunks[j + 1].split(' ')[2] as int;
-    val x = chunkArr[nextIndex * 2];
-    val z = chunkArr[nextIndex * 2 + 1];
-    if (
-      !isClose(minMax[0], minMax[1], x, z, CHUNK_GROUP_DIST / 2)
-      || !isClose(minMax[2], minMax[3], x, z, CHUNK_GROUP_DIST / 2)
-    ) {
-      return j;
-    }
-
-    minMaxing(minMax, x, z);
-    j += 1;
-  }
-  return j; // never
-}
-
 function minMaxing(minMax as int[], x as int, z as int) as void {
   if (x < minMax[0]) minMax[0] = x;
   if (z < minMax[1]) minMax[1] = z;
@@ -151,49 +109,70 @@ zenClass Messenger {
 
   var worldData as IData = null;
   var titles as [IData] = null;
-  var viewDistance as int = 16;
 
-  zenConstructor(titles as [IData], viewDistance as int) {
+  zenConstructor(titles as [IData]) {
     this.titles = titles;
-    this.viewDistance = viewDistance;
   }
 
   function setWorldData(worldData as IData) as void {
     this.worldData = worldData;
   }
 
+  function safeTpY(dim as int) as int {
+    if (!isNull(client.player) && client.player.dimension == dim) {
+      val py = floor(client.player.y);
+      if (py >= 4 && py <= 250) return py;
+    }
+    return 100;
+  }
+
   function chunkCell(index as int, x as int, z as int) as IData {
     val claimedIndex = worldData.claims[index] as int;
     val isClaimed = claimedIndex > 0;
-    val isLoadedByPlayer = isInclude(worldData.players, x, z, viewDistance);
-    val isAnchored = isInclude(worldData.anchors, x, z);
     val isForced = isClaimed && claimedIndex % 2 == 0;
+    val flag = worldData.flags[index] as int;
+    val isLoadedByPlayer = (flag & 1) != 0;
+    val hasTicket = (flag & 2) != 0;
+    val isSpawn = (flag & 4) != 0;
+    val isQueued = (flag & 8) != 0;
+    val isAnchored = (flag & 16) != 0;
+    val isOrphan = !isLoadedByPlayer && !hasTicket && !isSpawn && !isQueued;
 
     val color
-      = isForced && isLoadedByPlayer
-        ? '§e'
-        : isForced
-          ? '§6'
-          : isClaimed && isLoadedByPlayer
-            ? '§b'
-            : isClaimed
-              ? '§3'
-              : isLoadedByPlayer
-                ? '§f'
-                : '§7';
+      = isOrphan
+        ? (isClaimed ? '§4' : '§c')
+        : isForced && isLoadedByPlayer
+          ? '§e'
+          : isForced
+            ? '§6'
+            : hasTicket
+              ? '§2'
+              : isSpawn
+                ? '§d'
+                : isQueued
+                  ? '§8'
+                  : isClaimed && isLoadedByPlayer
+                    ? '§b'
+                    : isClaimed
+                      ? '§3'
+                      : '§f';
 
     val symbol = isAnchored ? '▓' : '█';
 
     var tooltip = '';
     if (isClaimed) tooltip += `§8⚀ §7Claimed: §3${titles[(claimedIndex - 1) / 2]}`;
     if (isForced) tooltip += `${tooltip.length > 0 ? '\n' : ''}§8⚄ §6FTBU force loaded`;
-    if (isAnchored) tooltip += `${tooltip.length > 0 ? '\n' : ''}§8⚓ §2With chunk loader`;
+    if (hasTicket) tooltip += `${tooltip.length > 0 ? '\n' : ''}§8⚑ §2ForgeChunkManager ticket`;
+    if (isSpawn) tooltip += `${tooltip.length > 0 ? '\n' : ''}§8★ §dSpawn chunk`;
+    if (isQueued) tooltip += `${tooltip.length > 0 ? '\n' : ''}§8⏳ §8Queued for unload`;
+    if (isAnchored) tooltip += `${tooltip.length > 0 ? '\n' : ''}§8⚓ §2With chunk loader TE`;
     if (isLoadedByPlayer) tooltip += `${tooltip.length > 0 ? '\n' : ''}§8☺ §fLoaded by player`;
+    if (isOrphan) tooltip += `${tooltip.length > 0 ? '\n' : ''}§cOrphan chunk (no player/ticket/spawn)`;
 
     return tpMessage(
       worldData.dim,
       8.5 + x * 16,
-      200,
+      safeTpY(worldData.dim),
       8.5 + z * 16,
       color ~ symbol,
       null,
@@ -201,24 +180,10 @@ zenClass Messenger {
     );
   }
 
-  function isInclude(chunkPosArr as int[], x as int, z as int, dist as int = 0) as bool {
-    for k in 0 .. chunkPosArr.length / 2 {
-      if (isClose(
-        x, z,
-        chunkPosArr[k * 2],
-        chunkPosArr[k * 2 + 1],
-        dist
-      )) {
-        return true;
-      }
-    }
-    return false;
-  }
-
   function pushGroup(group as int[], width as int, chunkArr as int[]) as void {
     val height = group.length / width;
 
-    var y1 = fit(width, height);
+    var y1 = fit(width + 1, height);
     if (y1 < 0) {
       flush();
       y1 = 0;
@@ -238,7 +203,7 @@ zenClass Messenger {
               : '╟';
       push(`${prefix}`, x1, v);
       for x in 0 .. width {
-        val u = x + x1;
+        val u = x + 1 + x1;
         val i = group[y * width + x];
         if (i < 0) {
           push('▒', u, v);

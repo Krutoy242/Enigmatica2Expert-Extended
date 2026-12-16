@@ -15,7 +15,9 @@ import scripts.lib.command.richToPlain;
 function show(sender as ZenUtilsCommandSender) as IData {
   val player = senderAsPlayerOrNull(sender);
   val isConsole = isNull(player);
-  val playerY = isNull(player) ? 0 : floor(player.y);
+  val playerDim = isNull(player) ? 0 : player.dimension;
+  val playerY = isNull(player) ? 100 : floor(player.y);
+  val clampedY = playerY < 4 ? 4 : (playerY > 250 ? 250 : playerY);
   var totalEntities = 0;
   var result as IData = [`§8[DimID]: [§3entity count§8]/[§7entity item§8] [█ bad chunks]:`];
   for i, world in server.native.worlds as World[] {
@@ -34,20 +36,25 @@ function show(sender as ZenUtilsCommandSender) as IData {
     if (entitiesInThisWorld <= 0) continue;
 
     totalEntities += entitiesInThisWorld;
-    val dimLine = `\n§8Dim ${world.wrapper.dimension}: §3${entitiesInThisWorld}§8/§7${entityItems}`;
+    val dimId = world.wrapper.dimension;
+    val dimLine = `\n§8Dim ${dimId}: §3${entitiesInThisWorld}§8/§7${entityItems}`;
     result += [dimLine];
 
-    var j = 0;
     var s = [] as IData;
+    val safeY = !isConsole && dimId == playerDim ? clampedY : 100;
     for chunkId, amount in chunkMap {
       if (amount >= 50) {
         val splitted = chunkId.split(':');
         val x = splitted[0] as int;
         val z = splitted[1] as int;
-        s += tpMessage(world.wrapper.dimension,
-          8.5 + x * 16, playerY, 8.5 + z * 16, '█', null, `§7Entities in this chunk: ${amount}`);
+        if (isConsole) {
+          s += [` (${x},${z})=${amount}`] as IData;
+        }
+        else {
+          s += tpMessage(dimId,
+            8.5 + x * 16, safeY, 8.5 + z * 16, '█', null, `§7Entities in this chunk: ${amount}`);
+        }
       }
-      j += 1;
     }
     if (s.length > 0) result += [' '] as IData + s;
   }
