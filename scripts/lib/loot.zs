@@ -17,6 +17,8 @@ import mods.zenutils.DataUpdateOperation.APPEND;
 import mods.zenutils.DataUpdateOperation.REMOVE;
 import modtweaker.tconstruct.ITICMaterial;
 
+// Never target 'main' for new drops: tables lacking a native 'main' pool get an empty synthetic one from AA (DungeonLoot#onLootTableLoad, 5-10 rolls) or Cyclic (LootTableModule#onLootTableLoad, 1-2 + 1 bonus rolls); use addDrop()/addChoicePool() with a dedicated pool.
+
 // Remove old drop and add new
 function tweak(
   table as string,
@@ -78,7 +80,6 @@ function tweak(
 }
 
 // Add an independent drop in a dedicated 1-roll pool.
-// Do not use 'main' for additive drops: Actually Additions adds an empty 5-10 roll 'main' pool to every table without one.
 function addDrop(
   tableName as string,
   poolName as string,

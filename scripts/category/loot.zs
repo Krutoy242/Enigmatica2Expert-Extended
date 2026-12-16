@@ -1,5 +1,5 @@
 // This script handles entity drops for entities that do not have a working loot table.
-// You should use scripts.lib.loot.tweak() whenever a valid loot table exists.
+// Use scripts.lib.loot.addDrop()/addChoicePool() for new drops or tweak() to replace an existing entry whenever a valid loot table exists.
 // It uses the EntityLivingDeathDropsEvent to add drops on the fly.
 
 #reloadable
