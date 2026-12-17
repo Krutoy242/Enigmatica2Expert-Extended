@@ -1,9 +1,10 @@
-#modloaded gamestages roidtweaker
+#modloaded gamestages zenutils roidtweaker
 #priority -100
 #reloadable
 
 import crafttweaker.data.IData;
 import crafttweaker.player.IPlayer;
+import crafttweaker.world.IWorld;
 
 events.onPlayerLoggedIn(function (e as crafttweaker.event.PlayerLoggedInEvent) {
   if (e.player.world.remote) return;
@@ -22,7 +23,7 @@ events.onPlayerLoggedIn(function (e as crafttweaker.event.PlayerLoggedInEvent) {
 function onFirstLogin(e as crafttweaker.event.PlayerLoggedInEvent) as void {
   if (e.player.hasGameStage('skyblock') || e.player.hasGameStage('overworld')) return;
 
-  if (e.player.world.worldType == 'voidworld' && e.player.world.dimension == 3) {
+  if (e.player.world.dimension == 3) {
     grant(e.player);
   }
   else {
@@ -41,6 +42,7 @@ function onEachLogin(e as crafttweaker.event.PlayerLoggedInEvent, logCount as in
 }
 
 function grant(player as IPlayer) as void {
+  if (player.hasGameStage('skyblock')) return;
   player.addGameStage('skyblock');
   showWithDelay(player, 'tooltips.dim_stages.enter_skyblock');
 
@@ -51,7 +53,7 @@ function grant(player as IPlayer) as void {
 function showWithDelay(player as IPlayer, lang as string) as void {
   // Look the player up again after the delay - the captured wrapper can outlive its entity
   val playerUuid = player.uuid;
-  player.world.catenation().sleep(20 * 10).then(function (world, ctx) {
+  IWorld.getFromID(0).catenation().sleep(20 * 10).then(function (world, ctx) {
     val p = server.getPlayerByUUID(playerUuid);
     if (isNull(p)) return;
     p.sendRichTextMessage(crafttweaker.text.ITextComponent.fromTranslation(lang));

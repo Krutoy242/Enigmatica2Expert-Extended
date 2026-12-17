@@ -1,10 +1,11 @@
-#modloaded gamestages ftbquests roidtweaker
+#modloaded gamestages ftbquests zenutils roidtweaker voidislandcontrol
 #reloadable
 
 import crafttweaker.player.IPlayer;
 import crafttweaker.text.ITextComponent.fromTranslation;
 import crafttweaker.world.IBlockPos;
 import crafttweaker.world.IWorld;
+import native.com.bartz24.voidislandcontrol.api.IslandManager;
 
 static health_require as float = 30.0f;
 
@@ -104,28 +105,48 @@ events.onPlayerChangedDimension(function (e as crafttweaker.event.PlayerChangedD
   val playerUuid = e.player.uuid;
   val forbidden = e.to;
   val cameFrom = e.from;
-  e.player.world.catenation().sleep(20).then(function (world, ctx) {
+  IWorld.getFromID(0).catenation().sleep(20).then(function (world, ctx) {
     // The wrapper captured above can outlive its entity, look the player up again
     val player = server.getPlayerByUUID(playerUuid);
     if (isNull(player) || player.dimension != forbidden) return;
-    player.sendRichTextMessage(fromTranslation('tooltips.dim_stages.restricted'));
 
     // VoidIslandControl is the only thing that knows where a Skyblocker's island is
     if (player.hasGameStage('skyblock')) {
-      server.commandManager.executeCommandSilent(server, '/execute ' ~ player.name ~ ' ~ ~ ~ island home');
+      player.sendRichTextMessage(fromTranslation('tooltips.dim_stages.restricted'));
+      val uuid = (player.native as native.net.minecraft.entity.player.EntityPlayer).getUniqueID();
+      if (IslandManager.playerHasIsland(uuid)) {
+        server.commandManager.executeCommandSilent(server, '/execute ' ~ player.name ~ ' ~ ~ ~ island home');
+      }
+      else if (IslandManager.CurrentIslandsList.length > 0) {
+        server.commandManager.executeCommandSilent(server, '/execute ' ~ player.name ~ ' ~ ~ ~ island spawn');
+      }
+      else {
+        server.commandManager.executeCommandSilent(server, '/tpx ' ~ player.name ~ ' 0.5 89 0.5 3');
+      }
       return;
     }
+
+    player.sendRichTextMessage(fromTranslation(
+      'tooltips.dim_stages.healthy',
+      health_require as int,
+      (health_require / 2.0f + 0.5f) as int
+    ));
 
     // Everyone else goes back where they came from, on solid ground
     val origin = IWorld.getFromID(cameFrom);
     if (isNull(origin)) return;
-    val x = player.posX as int;
-    val z = player.posZ as int;
-    val ground = origin.getTopBlock(IBlockPos.create(x, 0, z)).y + 1;
+    val scale = forbidden == -1 && cameFrom == 0 ? 8 : 1;
+    val x = player.position.x * scale;
+    val z = player.position.z * scale;
+    var safeY = player.position.y;
+    if (cameFrom == 0) {
+      val topY = origin.getTopBlock(IBlockPos.create(x, 0, z)).y;
+      safeY = topY < 1 ? origin.seaLevel : topY;
+    }
     server.commandManager.executeCommandSilent(server,
       '/tpx ' ~ player.name
       ~ ' ' ~ (x + 0.5)
-      ~ ' ' ~ (ground < 1 ? origin.seaLevel : ground)
+      ~ ' ' ~ safeY
       ~ ' ' ~ (z + 0.5)
       ~ ' ' ~ cameFrom
     );
