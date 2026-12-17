@@ -75,7 +75,7 @@ static lifeRecipes as double[IItemStack][IEntityDefinition] = {
   <entity:iceandfire:hippogryph>        : { <minecraft:feather>: 4.0 },
   <entity:iceandfire:if_cockatrice>     : { <minecraft:feather>: 4.0 },
   <entity:iceandfire:stymphalianbird>   : { <iceandfire:stymphalian_bird_feather>: 1.0 },
-  <entity:minecraft:chicken>            : { <minecraft:feather>: 4.0, <minecraft:egg>: 0.25 },
+  <entity:minecraft:chicken>            : { <minecraft:feather>: 4.0, <minecraft:egg>: 0.25, <iceandfire:rotten_egg>: 0.05 },
   <entity:minecraft:ocelot>             : { <actuallyadditions:item_hairy_ball>: 0.25 },
   <entity:minecraft:parrot>             : { <minecraft:feather>: 4.0, <minecraft:egg>: 0.25 },
   <entity:randomthings:goldenchicken>   : { <minecraft:feather>: 4.0, <minecraft:egg>: 0.25 },
