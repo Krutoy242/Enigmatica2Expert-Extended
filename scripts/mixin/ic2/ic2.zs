@@ -1,6 +1,7 @@
 #modloaded ic2
 #loader mixin
 
+import mixin.CallbackInfoReturnable;
 import native.ic2.api.crops.CropCard;
 import native.ic2.api.crops.ICropTile;
 import native.ic2.core.item.tool.EntityMiningLaser;
@@ -9,7 +10,13 @@ import native.ic2.core.crop.cropcard.GenericCropCard;
 import native.ic2.core.recipe.ScrapboxRecipeManager;
 import native.ic2.core.util.StackUtil;
 import native.java.util.Random;
+import native.net.minecraft.entity.player.EntityPlayer;
 import native.net.minecraft.item.ItemStack;
+import native.net.minecraft.util.EnumActionResult;
+import native.net.minecraft.util.EnumFacing;
+import native.net.minecraft.util.EnumHand;
+import native.net.minecraft.util.math.BlockPos;
+import native.net.minecraft.world.World;
 
 #mixin { targets: 'ic2.core.block.wiring.TileEntityChargepadBatBox' }
 zenClass MixinTileEntityChargePadBatBox {
@@ -138,6 +145,20 @@ zenClass MixinTileEntityCrop {
   }
 
   /*
+    Seed bags must not replace an already planted crop: tryPlantIn() only checked the
+    incoming crop card, then called reset() and silently deleted the existing plant
+    (with its genome) without dropping its seed. Reachable by right-clicking an immature
+    crop (manual harvest returns false) or by sneak-right-clicking any crop, because a
+    sneaking click skips TileEntityCrop.rightClick() entirely.
+  */
+  #mixin Inject { method: 'tryPlantIn', at: { value: 'HEAD' }, cancellable: true }
+  function preventOverwrite(crop as CropCard, size as int, statGr as int, statGa as int, statRe as int, scan as int, cir as CallbackInfoReturnable) as void {
+    if (!isNull(this0.getCrop())) {
+      cir.setReturnValue(false);
+    }
+  }
+
+  /*
     Seed drops from pick() (left click on a plant, block break, farmland removed under it) stop
     being a lottery once the plant has actually grown: a crop past its planting size always
     yields at least one seed bag, so a bred genome can no longer be lost.
@@ -206,6 +227,41 @@ zenClass MixinTileEntityCrop {
     if (quality > 1.0) quality = 1.0;
     if (rand.nextFloat() as double < pow(1000.0, quality - 1.0)) return 0.0f;
     return 1000.0f;
+  }
+}
+
+#mixin { targets: 'ic2.core.item.ItemCropSeed' }
+zenClass MixinItemCropSeed {
+  /*
+    Vanilla IC2 consumes a planted seed bag by clearing the whole selected main-hand slot
+    instead of taking one item from the hand that was actually used. Planting from the
+    off-hand therefore deleted the main-hand item and kept the seed (infinite dupe), and
+    any seed bag stack larger than one would be wiped on a single planting.
+    Injected at the slot-clearing call, which only runs in survival after a successful
+    tryPlantIn(), so consuming exactly one seed and returning SUCCESS is equivalent.
+  */
+  #mixin Inject
+  #{
+  #  method: 'func_180614_a',
+  #  at: {
+  #    value: 'INVOKE',
+  #    target: 'Lnet/minecraft/util/NonNullList;set(ILjava/lang/Object;)Ljava/lang/Object;'
+  #  },
+  #  cancellable: true
+  #}
+  function consumeOneFromHand(
+    player as EntityPlayer,
+    world as World,
+    pos as BlockPos,
+    hand as EnumHand,
+    side as EnumFacing,
+    hitX as float,
+    hitY as float,
+    hitZ as float,
+    cir as CallbackInfoReturnable
+  ) as void {
+    StackUtil.consumeOrError(player, hand, 1);
+    cir.setReturnValue(EnumActionResult.SUCCESS);
   }
 }
 
