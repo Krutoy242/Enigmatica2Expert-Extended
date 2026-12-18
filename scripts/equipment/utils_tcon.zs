@@ -16,6 +16,7 @@ import native.c4.conarm.lib.ArmoryRegistry;
 import native.c4.conarm.lib.tinkering.TinkersArmor;
 import native.c4.conarm.lib.tinkering.ArmorBuilder;
 import native.xyz.phanta.tconevo.trait.draconicevolution.DraconicTieredModifier;
+import native.xyz.phanta.tconevo.integration.conarm.ConArmHooks;
 
 // -------------------------------
 // Dynamic modifier pools
@@ -63,18 +64,23 @@ function isModifierBlacklisted(id as string) as bool {
   return false;
 }
 
-// requireItems mirrors how TinkersPlannerAntique builds its pools: tool
-// modifiers must report craftable application items (this also filters out the
-// item-less armor traits that leak into the shared TinkerRegistry), while armor
-// modifiers register their items externally so the check is skipped for them.
-// The actual per-piece applicability (slot, category, compatibility) is decided
-// natively at generation time by modifierGen.zs via IModifier.canApply().
-function collectModifiers(mods as [IModifier], requireItems as bool) as IModifier[] {
+// Native check for whether a modifier is forge-craftable at all: tool modifiers
+// report RecipeMatches on Modifier.items (hasItemsToApplyWith); Construct's
+// Armory armor modifiers keep theirs in RecipeMatchHolder, which TconEvo exposes
+// as ConArmHooks.hasArmourModMatches. Item-less entries (attunements, artifacts,
+// hidden traits) fail both checks and never enter the random pool.
+function hasApplicationItems(mod as IModifier, isArmor as bool) as bool {
+  if (mod.hasItemsToApplyWith()) return true;
+  if (isArmor && ConArmHooks.INSTANCE.hasArmourModMatches(mod)) return true;
+  return false;
+}
+
+function collectModifiers(mods as [IModifier], isArmor as bool) as IModifier[] {
   var out = [] as IModifier[];
   for mod in mods {
     if (isNull(mod)) continue;
     if (mod.isHidden()) continue;
-    if (requireItems && !mod.hasItemsToApplyWith()) continue;
+    if (!hasApplicationItems(mod, isArmor)) continue;
     // Draconic-Evolution upgrades are gated to DE materials (handled separately
     // via the `evolved` trait) — never roll them onto ordinary gear.
     if (mod instanceof DraconicTieredModifier) continue;
@@ -90,8 +96,8 @@ function collectModifiers(mods as [IModifier], requireItems as bool) as IModifie
 // Random-roll pools, as live IModifier instances (so canApply / instanceof work).
 static allToolMods  as IModifier[] = [] as IModifier[];
 static allArmorMods as IModifier[] = [] as IModifier[];
-allToolMods  = collectModifiers(TinkerRegistry.getAllModifiers() as [IModifier], true);
-allArmorMods = collectModifiers(ArmoryRegistry.getAllArmorModifiers() as [IModifier], false);
+allToolMods  = collectModifiers(TinkerRegistry.getAllModifiers() as [IModifier], false);
+allArmorMods = collectModifiers(ArmoryRegistry.getAllArmorModifiers() as [IModifier], true);
 
 // Draconic-Evolution upgrade modifiers (both tool & armor variants implement the
 // DraconicTieredModifier marker). They are auto-granted at tier 0 by a DE
@@ -120,8 +126,12 @@ function addSingleModifier(item as IItemStack, name as string) as IItemStack {
 
   mod.apply(mcStack);
 
-  if (!isArmorItem) {
-    val root = mcStack.tagCompound;
+  val root = mcStack.tagCompound;
+  if (isArmorItem) {
+    ArmorBuilder.rebuildArmor(root, itemClass as TinkersArmor);
+    mcStack.setTagCompound(root);
+  }
+  else {
     ToolBuilder.rebuildTool(root, itemClass as TinkersItem);
   }
 
