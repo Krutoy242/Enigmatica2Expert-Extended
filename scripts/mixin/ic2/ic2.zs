@@ -233,6 +233,25 @@ zenClass MixinTileEntityCrop {
 #mixin { targets: 'ic2.core.item.ItemCropSeed' }
 zenClass MixinItemCropSeed {
   /*
+    Seed bags with the same crop, stats and scan level stack up to 64.
+    Kept in this mixin on purpose: consumeOneFromHand() below is what makes planting
+    consume a single bag instead of wiping the whole slot, so the two cannot drift apart.
+  */
+  #mixin Static
+  #mixin ModifyArg
+  #{
+  #  method: '<init>',
+  #  at: {
+  #    value: 'INVOKE',
+  #    target: 'Lic2/core/item/ItemCropSeed;func_77625_d(I)Lnet/minecraft/item/Item;'
+  #  },
+  #  index: 0
+  #}
+  function allowStacking(maxStackSize as int) as int {
+    return 64;
+  }
+
+  /*
     Vanilla IC2 consumes a planted seed bag by clearing the whole selected main-hand slot
     instead of taking one item from the hand that was actually used. Planting from the
     off-hand therefore deleted the main-hand item and kept the seed (infinite dupe), and
