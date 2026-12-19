@@ -34,6 +34,7 @@ fluidDict(['liquidhydrogen','hydrogen']);
 
 // Protein Reactor, additional entires
 for item in <ore:listAllmeatraw>.items {
+  if (item.definition.id == 'rats:raw_rat') continue;
   ProteinReactor.add(item);
 }
 
