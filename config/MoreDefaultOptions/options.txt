@@ -242,10 +242,8 @@ key_key.music_player_gui:82:NONE:
 key_key.music_player_next:81:NONE:
 key_key.music_player_previous:79:NONE:
 key_key.music_player_toggle:80:NONE:
-key_key.next_item.desc:0:NONE:
 key_key.nutrition:49:NONE:
 key_key.open_advanced_extended_wireless_crafting_terminal:0:NONE:
-key_key.open_danknull.desc:0:NONE:
 key_key.open_menu:19:NONE:
 key_key.open_wireless_crafting_terminal.desc:18:SHIFT:42
 key_key.open_wireless_fluid_terminal.desc:33:SHIFT:42
@@ -265,7 +263,6 @@ key_key.plustic_toggle_gui.desc:23:NONE:
 key_key.plustic_toggle_tool.desc:51:ALT:56
 key_key.porterNextDestination:27:NONE:
 key_key.porterPrevDestination:26:NONE:
-key_key.previous_item.desc:0:NONE:
 key_key.query_interface.desc:-100:SHIFT:42
 key_key.range:18:ALT:56
 key_key.reloadSoundSystem:66:SHIFT:42
@@ -290,7 +287,6 @@ key_key.swapHands:33:NONE:
 key_key.toggle_focus.desc:15:NONE:
 key_key.toggle_shaders:40:NONE:
 key_key.toggleFoVChanges:51:SHIFT:42
-key_key.togglehud.desc:0:NONE:
 key_key.toggleLiquids:38:NONE:
 key_key.togglePerspective:63:NONE:
 key_key.togglePotionParticles:66:CONTROL:29

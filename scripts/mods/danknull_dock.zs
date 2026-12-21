@@ -49,6 +49,7 @@ for i in 0 .. 6 {
     }),
     isNull(catalyst) ? baseIngredients : baseIngredients + catalyst,
     function (out, ins, cInfo) {
+      if (isNull(ins.m.tag)) return out;
       return out.withTag(out.tag.deepUpdate(
         { BlockEntityTag: { DankNullStack: { tag: ins.m.tag } } },
         mods.zenutils.DataUpdateOperation.MERGE
@@ -67,19 +68,22 @@ events.register(function (e as PlayerInteractBlockEvent) {
   if (isNull(e.block) || !(e.block.definition.id == 'danknull:danknull_dock')) return;
 
   // Determine if we taking Dank Null out or Putting it in
-  if (e.player.isSneaking) return attemptToTakeOff(e);
-  return attemptToPutIn(e);
+  val dockedId = e.block.data?.DankNullStack?.id?.asString();
+  val hasDocked = !isNull(dockedId) && dockedId != 'minecraft:air';
+
+  if (!hasDocked) return attemptToPutIn(e);
+  if (e.player.isSneaking) return attemptToTakeOff(e, dockedId);
 });
 
 function attemptToPutIn(e as PlayerInteractBlockEvent) as void {
   // Creative players can do everything
-  if (e.player.creative) return;
+  if (e.player.creative || e.player.isSneaking) return;
 
-  val item = e.player.currentItem;
+  val item = e.item;
   if (
     isNull(item)
     || isNull(item.definition)
-    || !item.definition.id.startsWith('danknull:dank_null_')
+    || !item.definition.id.matches('^danknull:dank_null_[0-6]$')
   ) {
     return;
   }
@@ -103,11 +107,15 @@ function attemptToPutIn(e as PlayerInteractBlockEvent) as void {
   itemInInv.mutable().shrink(1);
 }
 
-function attemptToTakeOff(e as PlayerInteractBlockEvent) as void {
-  if (!isNull(e.player.mainHandHeldItem) || !isNull(e.player.offHandHeldItem) || isNull(e.block.data)) return;
-
-  val id = e.block.data.DankNullStack?.id.asString();
-  if (isNull(id) || id == 'minecraft:air') return;
+function attemptToTakeOff(e as PlayerInteractBlockEvent, id as string) as void {
+  if (
+    e.player.creative
+    || e.hand != 'MAIN_HAND'
+    || !isNull(e.player.mainHandHeldItem)
+    || !isNull(e.player.offHandHeldItem)
+    || isNull(e.block.data)
+  ) return;
+  if (!id.matches('^danknull:dank_null_[0-6]$')) return;
 
   val dankInside = itemUtils.getItem(id, e.block.data.DankNullStack?.Damage ?? 0);
   if (isNull(dankInside)) return;

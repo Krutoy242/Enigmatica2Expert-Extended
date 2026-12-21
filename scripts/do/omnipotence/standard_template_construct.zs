@@ -143,7 +143,7 @@ function giveDankNull(player as IPlayer, inventoryData as IData) as void {
   val dankNullTag = STC_CORE_TAG + {
     display    : { Name: STC_CORE_NAME },
     DankNullCap: {
-      selectedIndex       : 0,
+      SelectedIndex       : 0,
       'danknull-inventory': inventoryData,
     },
   } as IData + utils.shiningTag(5); // Pink shine for the core
@@ -221,12 +221,13 @@ function grant(player as IPlayer) as void {
 }
 
 // Replenishes resources in the STC
-function handleBlockEvent(player as IPlayer, blockState as IBlockState) as void {
+function handleBlockEvent(player as IPlayer, blockState as IBlockState, hand as string) as void {
   if (isNull(player) || player.world.remote || isNull(blockState) || blockState == <blockstate:minecraft:air>) return;
   if (!scripts.do.omnipotence.op.op.isPlayerOmnipotent(player)) return;
 
-  val invItem = player.mainHandHeldItem;
-  if (isNull(invItem) || invItem.definition.id != 'danknull:dank_null_5' || isNull(invItem.tag.STC_Core)) {
+  val isOffhand = hand == 'OFF_HAND';
+  val invItem = isOffhand ? player.offHandHeldItem : player.mainHandHeldItem;
+  if (isNull(invItem) || invItem.definition.id != 'danknull:dank_null_5' || isNull(invItem.tag?.STC_Core)) {
     return;
   }
 
@@ -235,7 +236,9 @@ function handleBlockEvent(player as IPlayer, blockState as IBlockState) as void 
 
   // Found STC Core
   val dankNBT = invItem.tag;
-  val oldInventory as [IData] = dankNBT.DankNullCap.memberGet('danknull-inventory').asList();
+  val invTag = dankNBT.DankNullCap?.memberGet('danknull-inventory');
+  if (isNull(invTag)) return;
+  val oldInventory as [IData] = invTag.asList();
   val newInventory = [] as [IData];
   var inventoryUpdated = false;
 
@@ -245,6 +248,7 @@ function handleBlockEvent(player as IPlayer, blockState as IBlockState) as void 
       if (currentCount < INITIAL_STACK_SIZE) {
         newInventory.add(slotItemData + { Count: currentCount + 1 } as IData);
         inventoryUpdated = true;
+        continue;
       }
     }
     newInventory.add(slotItemData);
@@ -252,9 +256,8 @@ function handleBlockEvent(player as IPlayer, blockState as IBlockState) as void 
 
   if (inventoryUpdated) {
     val updatedNBT = dankNBT.deepUpdate({ DankNullCap: { 'danknull-inventory': IData.createDataList(newInventory) } }, mods.zenutils.DataUpdateOperation.MERGE);
-    player.setItemToSlot(mainHand, invItem.withTag(updatedNBT));
-    if (player.world.remote)
-      player.sendPlaySoundPacket('openblocks:bottler.signal', 'ambient', player.position, 0.2f, 1.5f + player.world.random.nextFloat() * 0.5);
+    player.setItemToSlot(isOffhand ? offhand : mainHand, invItem.withTag(updatedNBT));
+    player.sendPlaySoundPacket('openblocks:bottler.signal', 'ambient', player.position, 0.2f, 1.5f + player.world.random.nextFloat() * 0.5);
     // Finish after processing one STC
   }
 }
@@ -263,7 +266,14 @@ function handleBlockEvent(player as IPlayer, blockState as IBlockState) as void 
 
 // Replenish resources on block place
 events.register(function (e as crafttweaker.event.BlockPlaceEvent) {
-  handleBlockEvent(e.player, e.blockState);
+  if (e.canceled || isNull(e.player) || e.player.world.remote) return;
+  val player = e.player;
+  val blockState = e.blockState;
+  val hand = e.hand;
+  // Defer 1 tick so ItemDankNull.onItemUse finishes restoring the Dank and consuming the placed item
+  player.world.catenation().sleep(1).run(function (world, context) {
+    handleBlockEvent(player, blockState, hand);
+  });
 });
 
 // --- HELPER FUNCTIONS ---
