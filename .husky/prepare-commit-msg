@@ -1,1 +1,0 @@
-node dev/hooks/prepare-commit-msg.mjs "$1" "$2"

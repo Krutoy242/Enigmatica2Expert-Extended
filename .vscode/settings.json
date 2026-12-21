@@ -514,8 +514,8 @@
   },
 
   // Commit with the Source Control box left empty and VS Code opens
-  // COMMIT_EDITMSG instead — where `dev/hooks/prepare-commit-msg.mjs` has
-  // already spelled out the shape the message needs to take.
+  // COMMIT_EDITMSG instead — where `.gitmessage` (configured as commit.template
+  // by `dev/hooks/setup-git.mjs`) spells out the shape the message needs to take.
   // Nothing can pre-fill the small box itself; only an extension can write there.
   "git.useEditorAsCommitInput": true,
   "git.inputValidationLength": 80,

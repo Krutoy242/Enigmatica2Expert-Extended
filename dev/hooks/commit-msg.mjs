@@ -11,7 +11,6 @@
 
 import { readFileSync } from 'node:fs'
 import process from 'node:process'
-import { unresolvedIcons } from './commit-icons.mjs'
 import { lintCommit, stripComments } from './commit-lint.mjs'
 
 // VS Code shows hook output in a plain text pane, where escape codes would be
@@ -76,10 +75,12 @@ ${BOLD}This line becomes a CHANGELOG bullet that players read.${OFF}
   process.exit(1)
 }
 
-/** Only runs when the message actually names something. */
+/** Only runs when the message actually names something, and skipped during rebase. */
 async function iconProblems(message) {
+  if (process.env.GIT_REFLOG_ACTION?.startsWith('rebase')) return []
   if (!message.includes('[')) return []
   try {
+    const { unresolvedIcons } = await import('./commit-icons.mjs')
     return await unresolvedIcons(message)
   }
   catch {
