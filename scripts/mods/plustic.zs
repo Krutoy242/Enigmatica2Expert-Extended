@@ -35,7 +35,7 @@ val laserMediums = {
   blaze     : [<ore:rodBlaze>            , <ore:ingotMelodicAlloy>],
   prismarine: [<ore:gemPrismarine>       , <ore:ingotVoid>],
   psigem    : [<ore:gemPsi>              , <ore:ingotEnderEnhanced>],
-  starmetal : [<ore:ingotAstralStarmetal>, <ore:ingotGlitch>],
+  starmetal : [<ore:ingotAstralStarmetal>, <deepmoblearning:glitch_fragment>],
   endrod    : [<minecraft:end_rod>       , <ore:ingotMithrillium>],
 } as IIngredient[][string];
 

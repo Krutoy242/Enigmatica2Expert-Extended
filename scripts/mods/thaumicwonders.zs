@@ -172,7 +172,7 @@ craft.make(<thaumicwonders:alchemist_stone>.withTag({ Unbreakable: 1 as byte } a
   '□ o □',
   '▬ ▲ ▬'], {
   'o': <thaumicwonders:alchemist_stone>.noReturn(), // Central Item
-  '▬': <ore:ingotGlitch>, // Glitch Infused Ingot
+  '▬': <deepmoblearning:glitch_fragment>, // Unstable Glitch Fragment
   'e': <thaumcraft:pech_wand>, // Pech Wand
   '□': <ore:plateMithrillium>, // Mithrillium Plate
   '▲': <ore:dustMana>, // Mana Dust
@@ -184,7 +184,7 @@ craft.make(<thaumicwonders:transmuter_stone>.withTag({ Unbreakable: 1 as byte } 
   '□ o □',
   '▬ ▲ ▬'], {
   'o': <thaumicwonders:transmuter_stone>.noReturn(), // Central Item
-  '▬': <ore:ingotGlitch>, // Glitch Infused Ingot
+  '▬': <deepmoblearning:glitch_fragment>, // Unstable Glitch Fragment
   'e': <thaumcraft:pech_wand>, // Pech Wand
   '□': <ore:plateMithrillium>, // Mithrillium Plate
   '▲': <ore:dustMana>, // Mana Dust
@@ -196,7 +196,7 @@ craft.make(<thaumicwonders:alienist_stone>.withTag({ Unbreakable: 1 as byte } as
   '□ o □',
   '▬ ▲ ▬'], {
   'o': <thaumicwonders:alienist_stone>.noReturn(), // Central Item
-  '▬': <ore:ingotGlitch>, // Glitch Infused Ingot
+  '▬': <deepmoblearning:glitch_fragment>, // Unstable Glitch Fragment
   'e': <thaumcraft:pech_wand>, // Pech Wand
   '□': <ore:plateMithrillium>, // Mithrillium Plate
   '▲': <ore:dustMana>, // Mana Dust

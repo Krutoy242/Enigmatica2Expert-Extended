@@ -252,7 +252,7 @@ craft.make(<forestry:wax_cast>.withTag(utils.shiningTag(16579587) + { Unbreakabl
   '□ o □',
   '▬ ▲ ▬'], {
   'o': <forestry:wax_cast>.anyDamage(), // Wax Cast
-  '▬': <ore:ingotGlitch>,               // Glitch Infused Ingot
+  '▬': <deepmoblearning:glitch_fragment>, // Unstable Glitch Fragment
   'e': <thaumcraft:pech_wand>,          // Pech Wand
   '□': <ore:plateMithrillium>,          // Mithrillium Plate
   '▲': <ore:dustMana>,                  // Mana Dust

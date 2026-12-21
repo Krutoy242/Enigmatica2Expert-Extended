@@ -277,7 +277,7 @@ craft.remake(<extendedcrafting:material:11>, ['pretty',
   'U': <extendedcrafting:material:17>,         // Ultimate Component
   '◊': <ore:gemDimensionalShard>,              // Dimensional Shard
   'D': <draconicevolution:infused_obsidian>,   // Draconium Infused Obsidian
-  '§': <deepmoblearning:glitch_infused_ingot>, // Glitch Infused Ingot
+  '§': <deepmoblearning:glitch_fragment>, // Unstable Glitch Fragment
 });
 
 // [Black Iron Frame]*8 from [Quartz Glass][+1]
