@@ -42,7 +42,7 @@
     "ct-reload": "tsx mc-tools/packages/agent/src/cli.ts zs reload"
   },
   "devDependencies": {
-    "@antfu/eslint-config": "^8.2.0",
+    "@antfu/eslint-config": "^10.0.0",
     "@clack/prompts": "^1.2.0",
     "@conventional-changelog/git-client": "^2.7.0",
     "@mctools/agent": "workspace:*",
@@ -68,7 +68,7 @@
     "conventional-commits-parser": "^6.4.0",
     "csv-parse": "^6.2.1",
     "env-paths": "^4.0.0",
-    "eslint": "9.39.4",
+    "eslint": "10.17.0",
     "execa": "^9.6.1",
     "fast-glob": "^3.3.3",
     "fastest-levenshtein": "^1.0.16",

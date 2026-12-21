@@ -1,6 +1,9 @@
 {
-  // Enable the ESlint flat config support
-  "eslint.useFlatConfig": true,
+  // Use the nearest eslint.config.js (root vs mc-tools/) with matching cwd
+  "eslint.workingDirectories": [
+    { "directory": ".", "changeProcessCWD": true },
+    { "directory": "mc-tools", "changeProcessCWD": true }
+  ],
 
   // Disable the default formatter, use eslint instead
   "prettier.enable": false,
@@ -37,7 +40,8 @@
     "markdown",
     "json",
     "jsonc",
-    "yaml"
+    "yaml",
+    "zenscript"
   ],
 
   // "[javascript]": {
