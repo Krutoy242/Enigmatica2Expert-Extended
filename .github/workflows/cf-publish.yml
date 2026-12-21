@@ -6,6 +6,10 @@ on:
       tag:
         description: Release tag to publish (empty resolves latest)
         required: false
+      dry_run:
+        description: Verify changelog HTML and release archives without uploading to CurseForge
+        type: boolean
+        default: true
   release:
     types: [released]
 
@@ -75,6 +79,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
 
       - name: 💻 Upload Client
+        if: github.event_name != 'workflow_dispatch' || !inputs.dry_run
         uses: itsmeow/curseforge-upload@db1382b7613c1bb2caa8d1b5c9eb038b789e4bd0 # v3.2.2
         id: client
         with:
@@ -89,6 +94,7 @@ jobs:
           changelog: ${{ steps.html.outputs.contents }}
 
       - name: 🖥️ Upload Server
+        if: github.event_name != 'workflow_dispatch' || !inputs.dry_run
         uses: itsmeow/curseforge-upload@db1382b7613c1bb2caa8d1b5c9eb038b789e4bd0 # v3.2.2
         with:
           release_type: ${{ steps.meta.outputs.release_type }}

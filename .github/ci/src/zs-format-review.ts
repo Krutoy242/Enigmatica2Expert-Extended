@@ -25,6 +25,7 @@ const MAX_COMMENT_LENGTH = 65000
 
 const DIFF_FILE = 'zs-format.diff'
 const REPORT_FILE = 'zs-format-report.json'
+const MANIFEST_FILE = 'zs-format-pr-files.json'
 const SUMMARY_MARKER = '<!-- zs-format-summary -->'
 const LEDGER_RE = /<!-- zs-format-declined:([\w,]*) -->/
 
@@ -76,7 +77,9 @@ async function main(): Promise<void> {
 async function overlay(): Promise<void> {
   const headSha = requireEnv('HEAD_SHA')
   const prFiles = await listPrZsFiles()
+  writeFileSync(MANIFEST_FILE, JSON.stringify(prFiles))
   const root = resolve('.')
+  const capped = new Set(prFiles.filter(f => f.status !== 'removed').slice(0, MAX_FILES).map(f => f.filename))
 
   const overlaid: string[] = []
   for (const file of prFiles) {
@@ -86,6 +89,7 @@ async function overlay(): Promise<void> {
       overlaid.push(file.filename)
       continue
     }
+    if (!capped.has(file.filename) || file.patch === undefined) continue
 
     const encodedPath = file.filename.split('/').map(encodeURIComponent).join('/')
     const response = await fetch(
@@ -108,16 +112,17 @@ async function overlay(): Promise<void> {
 
   if (overlaid.length > 0) git(['add', '-A', '--', ...overlaid])
   git(['-c', 'user.name=ci', '-c', 'user.email=ci@local', 'commit', '--no-verify', '--allow-empty', '-qm', 'ci: overlay pr zs files'])
-  log(`Overlaid ${prFiles.length} .zs file(s) from ${headSha.slice(0, 8)}`)
+  log(`Overlaid ${overlaid.length}/${prFiles.length} .zs file(s) from ${headSha.slice(0, 8)}`)
 }
 
 async function prepare(): Promise<void> {
   const declined = new Set([...await ledgerHashes(), ...await declinedHashes()])
-  const touched = await changedZsFiles()
+  const touched = await changedZsFiles(existsSync(MANIFEST_FILE) ? JSON.parse(read(MANIFEST_FILE)) as PrFile[] : undefined)
   const allPaths = [...touched.keys()]
   const files = allPaths.slice(0, MAX_FILES)
   const truncatedFiles = Math.max(0, allPaths.length - files.length)
   const missingPatches = files.filter(f => touched.get(f) === undefined)
+  const formattable = files.filter(f => touched.get(f) !== undefined)
 
   const empty: Report = {
     mode          : 'none',
@@ -131,21 +136,21 @@ async function prepare(): Promise<void> {
     ledger        : [...declined],
     patch         : '',
   }
-  if (files.length === 0) return finish({ ...empty, files: [] })
+  if (formattable.length === 0) return finish(empty)
 
-  log(`Formatting ${files.length} changed .zs file(s)`)
-  format(files)
+  log(`Formatting ${formattable.length} changed .zs file(s)`)
+  format(formattable)
 
-  const afterFirstPass = new Map(files.map(f => [f, read(f)]))
-  format(files)
-  const unstable = files.filter(f => read(f) !== afterFirstPass.get(f))
+  const afterFirstPass = new Map(formattable.map(f => [f, read(f)]))
+  format(formattable)
+  const unstable = formattable.filter(f => read(f) !== afterFirstPass.get(f))
   if (unstable.length > 0) {
     log(`Not idempotent, skipping: ${unstable.join(', ')}`)
     git(['checkout', '--', ...unstable])
   }
-  cleanStrayTs(files)
+  cleanStrayTs(formattable)
 
-  const stable = files.filter(f => !unstable.includes(f))
+  const stable = formattable.filter(f => !unstable.includes(f))
   const all = diffRuns(stable)
   if (all.length === 0) return finish({ ...empty, unstable })
 
@@ -366,10 +371,10 @@ async function listPrZsFiles(): Promise<PrFile[]> {
   return batch.filter(f => isTargetZsFile(f.filename))
 }
 
-async function changedZsFiles(): Promise<Map<string, Set<number> | undefined>> {
+async function changedZsFiles(prFiles?: PrFile[]): Promise<Map<string, Set<number> | undefined>> {
   const found = new Map<string, Set<number> | undefined>()
-  for (const f of await listPrZsFiles()) {
-    if (f.status === 'removed' || !existsSync(f.filename)) continue
+  for (const f of prFiles ?? await listPrZsFiles()) {
+    if (f.status === 'removed' || (f.patch !== undefined && !existsSync(f.filename))) continue
     found.set(f.filename, f.patch === undefined ? undefined : addedLines(f.patch))
   }
   return found

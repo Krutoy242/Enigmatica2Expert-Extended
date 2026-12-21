@@ -16,6 +16,7 @@
 /**
  * Types seen in this repository's history plus the conventional leftovers.
  * The only closed list in the whole check — scopes are deliberately free-form.
+ * Keep in sync with `.gitmessage`.
  */
 export const TYPES = [
   'balance',

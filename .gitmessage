@@ -1,0 +1,9 @@
+
+# ── this pack: <type>(<scope>): <emoji><what changed> ───────────────────
+#
+# The subject line is copied into CHANGELOG-latest.md as-is, so write it
+# for a player: what changed for them, not which file you touched.
+#
+# types: balance build chore ci docs feat fix perf refactor revert style test   scope: optional, free-form   emoji: your pick
+# Wrap item names in [brackets] so the changelog can turn them into icons.
+#

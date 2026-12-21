@@ -1,46 +1,41 @@
-# ℹ️ Remove creation date and unwrap the lone CRs IC2 writes inside comments.
-# › git config filter.ic2_cleanup.clean "perl -0777 -pe 's/\r\n/\n/g; s/\r/\n/g; s/^; created .*\n//m'"
-config/IC2.ini filter=ic2_cleanup
+.githooks/* text eol=lf
 
-# › git config filter.remove_date.clean "sed 's/#... ... .*$//'"
-config/splash.properties filter=remove_date
-config/craftpresence.properties filter=remove_date
-config/packetfixer.properties filter=remove_date
+# ℹ️ All filters below are handled by a single long-running Node.js driver
+# ℹ️ (`dev/hooks/git-filter-process.mjs`), configured automatically by
+# ℹ️ `pnpm install` (`dev/hooks/setup-git.mjs`).
+
+# ℹ️ Remove creation date and unwrap the lone CRs IC2 writes inside comments.
+config/IC2.ini filter=e2ee
+
+# ℹ️ Strip timestamp comments written on launch.
+config/splash.properties filter=e2ee
+config/craftpresence.properties filter=e2ee
+config/packetfixer.properties filter=e2ee
 
 # ℹ️ Remove the enchantment list, as it changes when mods are added or removed.
-# › git config filter.as_config_cleanup.clean "sed '/default: /d'"
-config/astralsorcery/amulet_enchantments.cfg filter=as_config_cleanup
+config/astralsorcery/amulet_enchantments.cfg filter=e2ee
 
 # ℹ️ Unify number format between Forge and Cleanroom.
-# › git config filter.ice_and_fire.clean "sed 's/2.1474836E9/2.14748365E9/'"
-config/ice_and_fire.cfg filter=ice_and_fire
+config/ice_and_fire.cfg filter=e2ee
 
 # ℹ️ Sort the item list, as JEI shuffles it.
-# › git config filter.itemBlacklist.clean 'perl -e "my @l=<STDIN>; tr/\r//d for @l; if(@l<=14){print @l; exit} my @h=@l[0..11]; my @m=@l[12..\$#l-2]; my @t=@l[\$#l-1..\$#l]; sub k{my \$s=shift; \$s=~s/0*(\d+)/sprintf(\"%04d%s\",length(\$1),\$1)/ge; \$s} print @h, (sort{k(\$a) cmp k(\$b) || \$a cmp \$b}@m), @t"'
-config/jei/itemBlacklist.cfg filter=itemBlacklist
+config/jei/itemBlacklist.cfg filter=e2ee
 
-# ℹ️ Sort the JSON file, as it can be shuffled.
-# › git config filter.json-sorter.clean "jq 'walk(if type==\"object\" then to_entries|sort_by(.key|ascii_downcase)|from_entries else . end)'"
-# › git config filter.json-sorter.smudge "jq 'walk(if type==\"object\" then to_entries|sort_by(.key|ascii_downcase)|from_entries else . end)'"
-config/xaero/**/*.json filter=json-sorter
-config/crash_assistant/**/*.json filter=json-sorter
+# ℹ️ Sort the JSON file on clean, as it can be shuffled.
+config/xaero/**/*.json filter=e2ee
+config/crash_assistant/**/*.json filter=e2ee
 
 # ℹ️ Blank out machine-local Relauncher settings (JDK path, dev-only flag).
-# › git config filter.relauncher_local.clean "jq -j '.javaPath=\"\" | .clearCleanroomFolder=true' | tr -d '\r'"
-config/relauncher.json filter=relauncher_local
+config/relauncher.json filter=e2ee
 
 # ℹ️ Remove random values that change on every load.
-# › git config filter.enderio_cleanup.clean "sed 's/\r$//; s/S:optifineConfirmed=.*/S:optifineConfirmed=0/; s/default: \[I@[a-f0-9]*\]$/default: [I@00000000]/'"
-config/enderio/enderio.cfg filter=enderio_cleanup
+config/enderio/enderio.cfg filter=e2ee
 
 # ℹ️ Keep the dev-only Baritone workaround local: store remapper=true, run with false.
-# › git config filter.loliasm_remapper.clean "sed 's/B:optimizeFMLRemapper=false/B:optimizeFMLRemapper=true/'"
-# › git config filter.loliasm_remapper.smudge 'set -- mods/baritone-*.jar; [ -e "$1" ] && exec perl -pe "s/B:optimizeFMLRemapper=true/B:optimizeFMLRemapper=false/"; exec cat'
-config/loliasm.cfg filter=loliasm_remapper
+config/loliasm.cfg filter=e2ee
 
 # ℹ️ A dedicated server writes these files without the comments of client-only
-# ℹ️ options — drop exactly those comments (add new keys here as they show up).
-# › git config filter.serverside_cfg.clean "perl -0777 -pe 's/(?:^[ \t]*\r?\n)?(?:^[ \t]*#[^\n]*\r?\n)+(?=(?: {4}(?:S:hiveLightLevel|B:particleFX|S:blockSelectorModifierKeys|B:hideRedundantNegativeSpace)| {8}B:active(?:_knowledge_fragments)?| {12}(?:B:energy|B:hints|I:speed)| {16}(?:B:enabled|S:[xy]Position))=)//mg'"
-config/astralsorcery.cfg filter=serverside_cfg
-config/forestry/common.cfg filter=serverside_cfg
-config/reccomplex.cfg filter=serverside_cfg
+# ℹ️ options — drop exactly those comments (add new keys in git-filter-process.mjs).
+config/astralsorcery.cfg filter=e2ee
+config/forestry/common.cfg filter=e2ee
+config/reccomplex.cfg filter=e2ee

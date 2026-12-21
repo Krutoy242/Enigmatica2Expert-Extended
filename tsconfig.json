@@ -15,6 +15,19 @@
     "verbatimModuleSyntax": true,
     "skipLibCheck": true
   },
-  "include": ["**/*.js", "**/*.mjs", "**/*.ts"],
-  "exclude": ["node_modules", "mc-tools", ".github/ci", "**/*.spec.ts", "**/*.test.ts"]
+  "include": [
+    ".agents/**/*.js",
+    ".agents/**/*.mjs",
+    ".agents/**/*.ts",
+    "dev/**/*.js",
+    "dev/**/*.mjs",
+    "dev/**/*.cjs",
+    "dev/**/*.ts",
+    "dev/**/*.mts",
+    "scripts/**/*.js",
+    "scripts/**/*.mjs",
+    "scripts/**/*.ts",
+    "eslint.config.js"
+  ],
+  "exclude": ["node_modules", "mc-tools", "**/*.spec.ts", "**/*.test.ts"]
 }
