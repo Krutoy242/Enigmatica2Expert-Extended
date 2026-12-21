@@ -1,0 +1,51 @@
+name: Fetch Release
+description: Fetch release metadata and changelog markdown via gh CLI
+
+inputs:
+  tag:
+    description: Release tag to fetch (empty resolves latest release, including prereleases)
+    required: false
+    default: ''
+
+outputs:
+  tag_name:
+    description: Release tag name
+    value: ${{ steps.release.outputs.tag_name }}
+  name:
+    description: Release display name
+    value: ${{ steps.release.outputs.name }}
+  html_url:
+    description: Release URL on GitHub
+    value: ${{ steps.release.outputs.html_url }}
+
+runs:
+  using: composite
+  steps:
+    - name: 📃 Fetch release info and save changelog
+      id: release
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+        INPUT_TAG: ${{ inputs.tag }}
+      run: |
+        TAG="$INPUT_TAG"
+        if [ -z "$TAG" ]; then
+          TAG=$(gh release list --exclude-drafts --limit 1 --json tagName --jq '.[0].tagName // empty')
+        fi
+        if [ -z "$TAG" ]; then
+          echo "::error::No release found"
+          exit 1
+        fi
+        JSON=$(gh release view "$TAG" --json tagName,name,body,url)
+        write_output() {
+          local key="$1" val="$2" delim="EOF_$(openssl rand -hex 12)"
+          {
+            echo "${key}<<${delim}"
+            printf '%s\n' "$val"
+            echo "$delim"
+          } >> "$GITHUB_OUTPUT"
+        }
+        write_output tag_name "$(printf '%s' "$JSON" | jq -r .tagName)"
+        write_output name "$(printf '%s' "$JSON" | jq -r 'if (.name // "") == "" then .tagName else .name end')"
+        write_output html_url "$(printf '%s' "$JSON" | jq -r .url)"
+        printf '%s' "$JSON" | jq -r .body > latest_release.md

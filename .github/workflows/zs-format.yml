@@ -1,20 +1,5 @@
 name: ZenScript format suggestions
 
-# One pull-request trigger on purpose. A fork gets a read-only token on
-# `pull_request` and simply cannot post a review, so `pull_request_target` is
-# the only path that works for everyone. Pairing the two triggers and letting an
-# `if` pick between them — what this workflow used to do — bought nothing and
-# cost a second, permanently no-op check run on every pull request.
-#
-# `pull_request_target` runs with write access next to contributed code, so the
-# "pin trusted tooling" step puts every executable path back to the base branch
-# version. Only `*.zs` survives from the contributor, and `.zs` is never
-# executed here — the formatter merely parses it. That same pinning is what
-# makes `allow-unsafe-pr-checkout` on the checkout step defensible.
-#
-# Note that GitHub always reads a `pull_request_target` workflow from the
-# repository's **default branch**, so changes to this file only take effect
-# once they are on `master`.
 on:
   pull_request_target:
     types: [opened, synchronize, reopened]
@@ -23,15 +8,12 @@ on:
   workflow_dispatch:
     inputs:
       pr:
-        description: PR number to analyse without posting anything
+        description: PR number to analyse without posting
         required: true
         type: string
 
-# Nothing outside the one job below needs a token at all.
 permissions: {}
 
-# Keyed by event as well, so a `workflow_dispatch` dry-run and the real run for
-# the same pull request never cancel one another.
 concurrency:
   group: zs-format-${{ github.event_name }}-${{ github.event.pull_request.number || inputs.pr }}
   cancel-in-progress: true
@@ -44,10 +26,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:
-      contents: read # reads the pull request's head and its base tree
-      pull-requests: write # reviewdog posts the formatting suggestions
+      contents: read
+      pull-requests: write
     env:
-      PUPPETEER_SKIP_DOWNLOAD: 'true'
       HUSKY: '0'
       GH_TOKEN: ${{ github.token }}
       GITHUB_TOKEN: ${{ github.token }}
@@ -55,88 +36,64 @@ jobs:
     steps:
       - name: 🔎 Resolve pull request
         id: pr
-        # Through the environment rather than inline: a `${{ }}` inside a `run`
-        # block is pasted in as shell source before the shell ever sees it.
         env:
+          EVENT_NAME: ${{ github.event_name }}
           PR: ${{ github.event.pull_request.number || inputs.pr }}
+          EVENT_HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
-          gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" \
-            --jq '"number=\(.number)\nhead_sha=\(.head.sha)\nbase_sha=\(.base.sha)"' >> "$GITHUB_OUTPUT"
+          if [ "$EVENT_NAME" = "pull_request_target" ]; then
+            printf 'number=%s\nhead_sha=%s\n' "$PR" "$EVENT_HEAD" >> "$GITHUB_OUTPUT"
+          else
+            gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" \
+              --jq '"number=\(.number)\nhead_sha=\(.head.sha)"' >> "$GITHUB_OUTPUT"
+          fi
 
-      - name: 📥 Checkout the contributed code
-        uses: actions/checkout@v7
+      - name: 📥 Checkout default branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          ref: refs/pull/${{ steps.pr.outputs.number }}/head
           fetch-depth: 1
           submodules: false
           persist-credentials: false
-          # Checking out a fork's code under `pull_request_target` is exactly the
-          # "pwn request" shape, so `actions/checkout` refuses it by default. The
-          # next step is the mitigation: everything executable goes back to base.
-          allow-unsafe-pr-checkout: true
 
-      - name: 🔒 Pin every executable path to the base branch
-        env:
-          BASE_SHA: ${{ steps.pr.outputs.base_sha }}
-        run: |
-          git fetch --no-tags --depth=1 origin "$BASE_SHA"
-          rm -rf .github mc-tools dev
-          TRUSTED=""
-          # `.gitmodules` matters as much as the rest: it decides which
-          # repository `mc-tools` — the formatter we are about to run — is
-          # cloned from.
-          for path in .github mc-tools .gitmodules dev package.json pnpm-lock.yaml \
-                      pnpm-workspace.yaml .npmrc eslint.config.js tsconfig.json; do
-            # `ls-tree` reads the tree entry itself, so it also sees the
-            # `mc-tools` submodule gitlink, whose commit object is not fetched.
-            if [ -n "$(git ls-tree --name-only "$BASE_SHA" -- "$path")" ]; then
-              TRUSTED="$TRUSTED $path"
-            fi
-          done
-          echo "Restoring from base:$TRUSTED"
-          git checkout "$BASE_SHA" -- $TRUSTED
-          # Commit so the later `git diff` shows the formatter's work and nothing else.
-          git -c user.name=ci -c user.email=ci@local commit -qam 'ci: pin trusted tooling' || true
-          git status --short
+      - name: 📦 Initialize mc-tools submodule
+        run: git submodule update --init --depth 1 mc-tools
 
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-
-      - uses: actions/setup-node@v7
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
         with:
-          node-version: 24
-          cache: pnpm
+          package_json_file: .github/ci/package.json
 
-      # `pnpm-workspace.yaml` sets `reporter: silent`, which hides pnpm's own
-      # error messages as well — a failed install reaches the log as a bare exit
-      # code and nothing else. Neither `npm_config_reporter` nor
-      # `PNPM_CONFIG_REPORTER` overrides it; only the flag does.
-      - name: 📦 Install dependencies
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26.15.1
+          cache: pnpm
+          cache-dependency-path: |
+            pnpm-lock.yaml
+            mc-tools/pnpm-lock.yaml
+
+      - name: 📄 Overlay contributed .zs files
+        env:
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          HEAD_SHA: ${{ steps.pr.outputs.head_sha }}
+        run: node .github/ci/src/zs-format-review.ts overlay
+
+      - name: 📦 Install formatter dependencies
         run: |
-          git submodule update --init --depth 1 mc-tools
-          # Not frozen on purpose: the root workspace reaches into
-          # `mc-tools/packages/*`, which is a submodule, so every bump of the
-          # `mc-tools` pointer leaves the root lockfile a step behind until
-          # someone refreshes it. `mc-tools`' own lockfile has no such split and
-          # stays frozen.
-          pnpm install --no-frozen-lockfile --reporter=default
-          pnpm --dir mc-tools install --frozen-lockfile --reporter=default
-          pnpm --dir mc-tools --filter @mctools/format --filter @mctools/eslint-plugin-zs run build
+          pnpm install --frozen-lockfile --reporter=default
+          pnpm -C mc-tools install --frozen-lockfile --reporter=default
+          pnpm -C mc-tools --filter @mctools/format --filter @mctools/eslint-plugin-zs run build
 
       - name: 🧹 Format and collect suggestions
         id: prep
         env:
           PR_NUMBER: ${{ steps.pr.outputs.number }}
-        run: pnpm tsx .github/scripts/zs-format-review.ts prepare
+        run: node .github/ci/src/zs-format-review.ts prepare
 
       - uses: reviewdog/action-setup@d8a7baabd7f3e8544ee4dbde3ee41d0011c3a93f # v1.5.0
         if: env.DRY_RUN != 'true'
         with:
-          reviewdog_version: v0.21.0
+          reviewdog_version: v0.21.3
 
-      # Runs even when there is nothing to say: fed an empty diff, reviewdog
-      # takes down the suggestions it left on earlier pushes that no longer
-      # apply. Skipping the step would leave them stranded.
-      - name: 💬 Offer the changes as review suggestions
+      - name: 💬 Post review suggestions
         if: env.DRY_RUN != 'true'
         env:
           REVIEWDOG_GITHUB_API_TOKEN: ${{ github.token }}
@@ -150,11 +107,11 @@ jobs:
             -level=info \
             -fail-level=none < zs-format.diff
 
-      - name: 📝 Explain what just happened
+      - name: 📝 Post summary comment
         env:
           PR_NUMBER: ${{ steps.pr.outputs.number }}
-        run: pnpm tsx .github/scripts/zs-format-review.ts summary
+        run: node .github/ci/src/zs-format-review.ts summary
 
-      - name: 🔍 Leave the decision trail in the job log
+      - name: 🔍 Print report JSON
         if: always()
         run: cat zs-format-report.json || true

@@ -6,6 +6,7 @@ import { defineMctoolsConfig } from '@mctools/eslint-plugin-zs/config'
 export default await defineMctoolsConfig({
   tsconfigPath: 'tsconfig.json',
   ignores     : [
+    '.github/ci/**',
     '.mixin.out/**',
     'asm/**',
     'backups/**',

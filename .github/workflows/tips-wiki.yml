@@ -9,9 +9,8 @@ on:
 
 concurrency:
   group: tips-wiki
-  cancel-in-progress: true
+  cancel-in-progress: false
 
-# Nothing outside the one job below needs a token at all.
 permissions: {}
 
 jobs:
@@ -19,41 +18,28 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
-      contents: write # pushes to the wiki repository; the pack itself is only read
-    # Override `.npmrc` reporter=silent so pnpm output stays verbose for CI debugging
-    env:
-      npm_config_reporter: default
+      contents: write
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # The wiki is cloned with its own tokenised URL below, so the pack
-          # checkout never needs a credential of its own.
           persist-credentials: false
 
-      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 24
-          cache: pnpm
-
-      - name: 📦 Install dependencies
-        run: pnpm install --frozen-lockfile
+      - uses: $/.github/actions/setup-ci
 
       - name: 📥 Clone wiki
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPO: ${{ github.repository }}
-        run: |
-          git clone "https://x-access-token:${GH_TOKEN}@github.com/${REPO}.wiki.git" Enigmatica2Expert-Extended.wiki
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: ${{ github.repository }}.wiki
+          path: wiki
+          token: ${{ github.token }}
 
       - name: 📝 Generate wiki tips
-        run: pnpm exec tsx .github/scripts/tips_md.ts
+        run: node .github/ci/src/tips-md.ts resources/tips/lang wiki/Tips
 
       - name: 📤 Commit and push to wiki
         run: |
-          cd Enigmatica2Expert-Extended.wiki
-          git add Tips/
+          cd wiki
+          git add -A Tips/
           git diff --cached --quiet && echo "No changes to wiki" && exit 0
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

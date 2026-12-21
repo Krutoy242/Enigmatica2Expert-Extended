@@ -41,13 +41,6 @@
     "ct-syntax": "tsx mc-tools/packages/agent/src/cli.ts zs check",
     "ct-reload": "tsx mc-tools/packages/agent/src/cli.ts zs reload"
   },
-  "dependencies": {
-    "cheerio": "^1.2.0",
-    "markdown-it": "^14.1.1",
-    "mdimg": "1.5.0",
-    "puppeteer": "^24.42.0",
-    "tsx": "^4.21.0"
-  },
   "devDependencies": {
     "@antfu/eslint-config": "^8.2.0",
     "@clack/prompts": "^1.2.0",
@@ -61,13 +54,13 @@
     "@mctools/reducer": "workspace:*",
     "@mctools/tcon": "workspace:*",
     "@types/fs-extra": "^11.0.4",
-    "@types/language-name-map": "^0.3.4",
     "@types/node": "^25.6.0",
     "@types/picomatch": "^4.0.3",
     "@types/ssh2-sftp-client": "^9.0.6",
     "@types/yargs": "^17.0.35",
     "boxen": "^8.0.1",
     "chalk": "^5.6.2",
+    "cheerio": "^1.2.0",
     "citty": "^0.2.2",
     "consola": "^3.4.2",
     "conventional-changelog": "^7.2.0",
@@ -83,7 +76,6 @@
     "fs-extra": "^11.3.4",
     "husky": "^9.1.7",
     "ignore": "^7.0.5",
-    "language-name-map": "^0.3.0",
     "lint-staged": "^16.4.0",
     "listr2": "^9.0.5",
     "log-update": "^8.0.0",
@@ -98,6 +90,7 @@
     "table": "^6.9.0",
     "tinyglobby": "^0.2.16",
     "tree-kill": "^1.2.2",
+    "tsx": "^4.21.0",
     "typescript": "^6.0.3",
     "yaml": "^2.8.3",
     "yargs": "^18.0.0",
@@ -106,7 +99,7 @@
   "lint-staged": {
     "resources/tips/lang/en_us.lang": [
       "tsx dev/hooks/tips.ts",
-      "git add resources/tips/lang/*_*.lang config/anothertips.cfg"
+      "git add resources/tips/lang/*_*.lang config/anothertips.cfg patchouli_books/e2e_e/en_us/entries/world/tips.json"
     ],
     "resources/ftbquests/lang/*.lang": [
       "tsx dev/hooks/ftbq-lang.ts --fix"

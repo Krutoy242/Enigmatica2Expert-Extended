@@ -3,7 +3,7 @@
  *
  * Two callers share this module and must never disagree:
  *   - `dev/hooks/commit-msg.mjs`        — blocks a local commit on `errors`
- *   - `.github/scripts/commit-lint-pr.ts` — comments on a pull request
+ *   - `.github/ci/src/commit-lint-pr.ts` — comments on a pull request
  *
  * Plain ESM with zero dependencies on purpose: the hook runs on every commit,
  * so it must start in a bare `node` (~40 ms) instead of a linter framework.

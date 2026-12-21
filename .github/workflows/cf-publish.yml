@@ -1,9 +1,10 @@
 name: Publishing on CurseForge
+
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Release tag to (re)publish (leave empty for latest)
+        description: Release tag to publish (empty resolves latest)
         required: false
   release:
     types: [released]
@@ -12,72 +13,74 @@ concurrency:
   group: cf-publish-${{ github.event.release.tag_name || inputs.tag || 'latest' }}
   cancel-in-progress: false
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   cf-publish:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # Nothing here pushes; `gh` and the CurseForge upload carry their own
-          # tokens, so the checkout has no reason to leave one on disk.
           persist-credentials: false
 
-      - name: 📃 Prepare release
-        id: prepare
-        uses: $/.github/actions/prepare-release
+      - uses: $/.github/actions/setup-ci
+
+      - name: 📃 Fetch release
+        id: release
+        uses: $/.github/actions/fetch-release
         with:
           tag: ${{ inputs.tag || github.event.release.tag_name }}
 
       - name: 📋 Generate HTML changelog
-        run: pnpm exec tsx .github/scripts/curseforge-md-to-html.ts latest_release.md
+        run: node .github/ci/src/curseforge-html.ts latest_release.md
 
       - name: 📤 Upload changelog artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: changelog-html-${{ steps.prepare.outputs.tag_name }}
+          name: changelog-html-${{ steps.release.outputs.tag_name }}
           path: latest_release.html
           retention-days: 30
 
       - name: 🅱 Determine release type
         id: meta
         env:
-          TAG: ${{ steps.prepare.outputs.tag_name }}
+          TAG: ${{ steps.release.outputs.tag_name }}
         run: |
           if   [[ "$TAG" == *"-beta"*  ]]; then echo "release_type=beta"    >> "$GITHUB_OUTPUT"
           elif [[ "$TAG" == *"-alpha"* ]]; then echo "release_type=alpha"   >> "$GITHUB_OUTPUT"
           else                                   echo "release_type=release" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: 💽 Download .zip files from release
+      - name: 💽 Download and verify release archives
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ steps.prepare.outputs.tag_name }}
-        run: gh release download "$TAG" --pattern "*.zip"
+          TAG: ${{ steps.release.outputs.tag_name }}
+        run: |
+          gh release download "$TAG" --pattern "*.zip"
+          test -s "E2E-Extended-${TAG}.zip"
+          test -s "E2E-Extended-${TAG}-server.zip"
 
-      # The changelog is multi-line HTML, so it needs a heredoc with a delimiter
-      # the content cannot possibly contain — hence the random one.
       - name: 📋 Read HTML changelog
         id: html
         run: |
-          EOF="EOF_$(openssl rand -hex 16)"
+          DELIM="EOF_$(openssl rand -hex 16)"
           {
-            echo "contents<<$EOF"
+            echo "contents<<$DELIM"
             cat latest_release.html
-            echo # a file with no trailing newline would swallow the delimiter
-            echo "$EOF"
+            echo
+            echo "$DELIM"
           } >> "$GITHUB_OUTPUT"
 
       - name: 💻 Upload Client
-        uses: itsmeow/curseforge-upload@1493c4408b462f2ad8beb600f09c505e0c158397 # v3.1.2
+        uses: itsmeow/curseforge-upload@db1382b7613c1bb2caa8d1b5c9eb038b789e4bd0 # v3.2.2
         id: client
         with:
           release_type: ${{ steps.meta.outputs.release_type }}
-          display_name: E2E-Extended-${{ steps.prepare.outputs.tag_name }}
-          file_path: E2E-Extended-${{ steps.prepare.outputs.tag_name }}.zip
+          display_name: E2E-Extended-${{ steps.release.outputs.tag_name }}
+          file_path: E2E-Extended-${{ steps.release.outputs.tag_name }}.zip
           game_endpoint: minecraft
           game_versions: 'Minecraft 1.12:1.12.2'
           project_id: '561105'
@@ -86,11 +89,11 @@ jobs:
           changelog: ${{ steps.html.outputs.contents }}
 
       - name: 🖥️ Upload Server
-        uses: itsmeow/curseforge-upload@1493c4408b462f2ad8beb600f09c505e0c158397 # v3.1.2
+        uses: itsmeow/curseforge-upload@db1382b7613c1bb2caa8d1b5c9eb038b789e4bd0 # v3.2.2
         with:
           release_type: ${{ steps.meta.outputs.release_type }}
-          display_name: E2E-Extended-${{ steps.prepare.outputs.tag_name }}-server
-          file_path: E2E-Extended-${{ steps.prepare.outputs.tag_name }}-server.zip
+          display_name: E2E-Extended-${{ steps.release.outputs.tag_name }}-server
+          file_path: E2E-Extended-${{ steps.release.outputs.tag_name }}-server.zip
           game_endpoint: minecraft
           project_id: '561105'
           parent_file_id: ${{ steps.client.outputs.id }}

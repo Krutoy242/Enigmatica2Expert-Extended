@@ -1,10 +1,15 @@
 name: Discord Notification
+
 on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Release tag to announce (leave empty for latest)
+        description: Release tag to announce (empty resolves latest)
         required: false
+      dry_run:
+        description: Render images and upload artifacts without posting to Discord
+        type: boolean
+        default: true
   release:
     types: [released]
 
@@ -12,78 +17,47 @@ concurrency:
   group: discord-notify-${{ github.event.release.tag_name || inputs.tag || 'latest' }}
   cancel-in-progress: false
 
-permissions:
-  contents: read
+permissions: {}
 
 jobs:
   discord-notify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 15
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # Nothing here pushes; `gh` carries its own token.
           persist-credentials: false
 
-      # This is why the job used to be pinned to ubuntu-22.04. Chrome's sandbox
-      # needs unprivileged user namespaces, and 24.04's AppArmor profile denies
-      # them, so mdimg's renderer aborts with "No usable sandbox!" — and mdimg
-      # still exits 0, which would post the announcement with no images at all.
-      # One sysctl lifts the restriction for the rest of the job.
-      - name: 🧯 Unblock unprivileged user namespaces for Chrome
-        run: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+      - uses: $/.github/actions/setup-ci
 
-      - name: 📃 Prepare release
-        id: prepare
-        uses: $/.github/actions/prepare-release
+      - name: 🔤 Ensure color emoji font
+        run: |
+          if ! fc-list : family | grep -qi "Noto Color Emoji"; then
+            sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-color-emoji
+          fi
+
+      - name: 📃 Fetch release
+        id: release
+        uses: $/.github/actions/fetch-release
         with:
           tag: ${{ inputs.tag || github.event.release.tag_name }}
-          chrome: 'true'
 
-      - name: 🖼️ Generate images from changelog sections
-        run: |
-          csplit -s -z -f part- latest_release.md '/^## /' '{*}' || cp latest_release.md part-00
-
-          I=0
-          for f in part-*; do
-            [ -f "$f" ] && [ -s "$f" ] || continue
-            pnpm exec mdimg -i "$f" -o "changelog_part_$I.png" -w 800 --css githubDark
-            I=$((I+1))
-          done
-
-          # mdimg reports a dead renderer only in its own stdout, so check the
-          # files rather than the exit code.
-          ls changelog_part_*.png >/dev/null 2>&1 \
-            || { echo "::error::mdimg rendered nothing — see the log above"; exit 1; }
+      - name: 🖼️ Render changelog PNG slices
+        run: node .github/ci/src/discord-render.ts latest_release.md discord-images
 
       - name: 📤 Upload changelog images artifact
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: discord-images-${{ steps.prepare.outputs.tag_name }}
-          path: changelog_part_*.png
+          name: discord-images-${{ steps.release.outputs.tag_name }}
+          path: discord-images/changelog_part_*.png
           retention-days: 30
 
-      - name: 🖼️ ➡️ Send Discord message
+      - name: 🖼️ ➡️ Send Discord announcement
         env:
           WEBHOOK_URL: ${{ secrets.WEBHOOK_URL }}
-          RELEASE_NAME: ${{ steps.prepare.outputs.name }}
-          RELEASE_URL: ${{ steps.prepare.outputs.html_url }}
-        run: |
-          PAYLOAD=$(jq -cn \
-            --arg u "🚀 New release" \
-            --arg a "https://media.forgecdn.net/avatars/820/88/638200951256555174.png" \
-            --arg t "__**$RELEASE_NAME**__" \
-            --arg l "$RELEASE_URL" \
-            '{username:$u,avatar_url:$a,embeds:[{title:$t,url:$l}]}')
-
-          CURL_ARGS=()
-          n=0
-          for i in changelog_part_*.png; do
-            [ -f "$i" ] || continue
-            CURL_ARGS+=(-F "files[$((n++))]=@$i")
-          done
-
-          curl -sS -X POST -H "Content-Type: multipart/form-data" \
-            -F "payload_json=$PAYLOAD" \
-            "${CURL_ARGS[@]}" \
-            "$WEBHOOK_URL"
+          RELEASE_NAME: ${{ steps.release.outputs.name }}
+          RELEASE_URL: ${{ steps.release.outputs.html_url }}
+          DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+        run: node .github/ci/src/discord-send.ts discord-images

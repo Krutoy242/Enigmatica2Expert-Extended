@@ -16,5 +16,5 @@
     "skipLibCheck": true
   },
   "include": ["**/*.js", "**/*.mjs", "**/*.ts"],
-  "exclude": ["node_modules", "mc-tools", "**/*.spec.ts", "**/*.test.ts"]
+  "exclude": ["node_modules", "mc-tools", ".github/ci", "**/*.spec.ts", "**/*.test.ts"]
 }

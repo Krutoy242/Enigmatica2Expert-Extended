@@ -1,0 +1,37 @@
+name: CI Tests
+
+on:
+  push:
+    branches: [master]
+    paths:
+      - '.github/**'
+      - 'dev/hooks/commit-lint*'
+  pull_request:
+    paths:
+      - '.github/**'
+      - 'dev/hooks/commit-lint*'
+
+permissions: {}
+
+concurrency:
+  group: ci-test-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: $/.github/actions/setup-ci
+
+      - name: 🔎 Typecheck
+        run: pnpm --dir .github/ci --reporter=default run typecheck
+
+      - name: 🧪 Run unit tests
+        run: pnpm --dir .github/ci --reporter=default run test

@@ -1,0 +1,3 @@
+packages: []
+minimumReleaseAgeExclude:
+  - markdown-it@15.2.0
