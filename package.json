@@ -30,6 +30,7 @@
     "dev:tcon": "mctools-tcon --default=dev/default_configs/tweakersconstruct.cfg --tweaks=dev/tools/tcon/tweaks --save=dev/tools/tcon/stats",
     "dev": "tsx dev/build/run-dev.ts",
     "mc": "tsx mc-tools/packages/agent/src/cli.ts",
+    "mc-bench": "tsx .agents/skills/perf/bench.ts",
     "mc-profile": "tsx .agents/skills/test-mc/profile.ts",
     "mod-source": "tsx mc-tools/packages/source/src/cli.ts",
     "zsfind": "tsx mc-tools/packages/zsfind/src/cli.ts",

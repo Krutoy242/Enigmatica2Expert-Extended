@@ -363,9 +363,10 @@ async function main() {
   const since = Date.now()
   process.stdout.write(chalk.cyan(`Profiling ${stages.join(' → ')} — rebooting the instance…\n`))
   setStages(stages)
+  const menuFlag = forward.includes('--menu') || forward.includes('-M') ? ' --menu' : ''
   try {
     run(['pnpm reducer restart --detach', ...forward.map(a => /\s/.test(a) ? `"${a}"` : a)].join(' '))
-    run('pnpm reducer ready --wait')
+    run(`pnpm reducer ready --wait${menuFlag}`)
   }
   finally { setStages([]) }
 

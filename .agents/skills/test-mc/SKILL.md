@@ -13,3 +13,4 @@ CLI via `pnpm mc <subcommand>` (`pnpm mc --help` for full commands/flags, backed
 - **Baritone first:** Run Baritone commands (`/goto`, `/mine`, `/build`, `/farm`, `/follow`, `/stop`, `/set`, or `/b <cmd>` on server-command collisions) via `pnpm mc cmd "/..."` (pass `--wait` to wait until idle) instead of manual `look`/`click`, which stay for TileEntity/GUI/gaze-lock edge cases.
 - **Player targeting:** never hardcode a username — read coords from `pnpm mc status` or use `@p` (note: dead players miss `@p` until respawned).
 - **Live inspection & interaction:** `nbt` (`block`/`entity`/`item`), `inv`/`give`/`take`, `look` (`--lock`/`--unlock`), `click` (genuine LWJGL mouse events), `shot`.
+- **Startup benchmarking:** Load `perf` (`pnpm mc-bench`) for startup time/RAM/JFR comparisons instead of relying on Flare `LOAD_CHAIN`.

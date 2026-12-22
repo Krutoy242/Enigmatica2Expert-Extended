@@ -19,3 +19,4 @@ CLI via `pnpm reducer <cmd>` (full flags/subcommands: `pnpm reducer --help`; `-y
 - **Automated bisect:** `pnpm reducer ./conditions.ts [-t <trusted>] [-i <ignored>] [--force]` — file exports `isTestEnded(ctx)` and `isBugFound(ctx)` over `{ debugLog, craftTweakerLog, debugText, elapsed, crashed }`.
 - **Dedicated server (`--server` on any verb; `pnpm server` = `restart --server --detach`):** runs in `~server/` (`reducer.config.yml` `server:`) with hardlinked `mods/`, readiness on `Done (…)! For help` + port. Server JVM args carry `-Dfml.queryResult=confirm`, so set `level-name` to a throwaway world before bisecting.
 - **Sessions & launcher:** interrupted jar renames hold a lock (`--continue` / `--new`). Override PrismLauncher via `reducer.config.yml` `launcher:` or `REDUCER_LAUNCHER=command`.
+- **Startup benchmarking:** Load `perf` (`pnpm mc-bench run`) instead of raw `restart --menu` when comparing startup time or RAM across changes.

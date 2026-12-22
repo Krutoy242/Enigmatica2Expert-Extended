@@ -23,3 +23,12 @@ Format (`commit-msg` hook; types in `dev/hooks/commit-lint.mjs`):
 - `pnpm server` — dedicated server (`~server/`) on this pack's mods/configs beside client (`reducer --server`, `reducer.config.yml`).
 - Never `git log -p minecraftinstance.json` (one huge line).
 - Never run blanket `git checkout -- config/` or `git restore config/` — clean-only (`config/relauncher.json`) and local (`config/loliasm.cfg`) filters (`git config --local --list | grep filter`) wipe dev settings.
+
+## Launch Profiles
+
+See skills/perf/SKILL.md
+
+- **`dev`**: Daily local development.
+- **`dev-perf`**: Profiling & benchmarking by agents.
+- **`prod`**: Player release.
+- **`prod-perf`**: Lag-debugging variant for players/admins.
