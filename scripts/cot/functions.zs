@@ -397,3 +397,5 @@ VanillaFactory.putTileEntityTickFunction(1, function (tileEntity, world, pos) {
     tileEntity.updateCustomData({ time: world.random.nextInt(5) + 5 });
   }
 });
+
+val ci_probe_tmp=1;
