@@ -4,6 +4,7 @@ import {
   buildSummary,
   extractOldLines,
   extractSuggestion,
+  isTargetZsFile,
   safePath,
 } from '../src/zs-format-review.ts'
 
@@ -33,6 +34,14 @@ describe('zs-format-review', () => {
     const root = resolve('.')
     expect(safePath(root, 'scripts/test.zs')).toBe(resolve(root, 'scripts/test.zs'))
     expect(() => safePath(root, '../outside.zs')).toThrow(/outside/)
+  })
+
+  it('restricts formatted ZenScript targets to non-craft scripts/', () => {
+    expect(isTargetZsFile('scripts/foo.zs')).toBe(true)
+    expect(isTargetZsFile('scripts/craft/foo.zs')).toBe(false)
+    expect(isTargetZsFile('--flag.zs')).toBe(false)
+    expect(isTargetZsFile('other/foo.zs')).toBe(false)
+    expect(isTargetZsFile('scripts/../evil.zs')).toBe(false)
   })
 
   it('uses dynamic fence and heredoc delimiter in summary patches', () => {

@@ -4,7 +4,8 @@ on:
   pull_request_target:
     types: [opened, synchronize, reopened]
     paths:
-      - '**/*.zs'
+      - 'scripts/**/*.zs'
+      - '!scripts/craft/**'
   workflow_dispatch:
     inputs:
       pr:
@@ -29,7 +30,6 @@ jobs:
       contents: read
       pull-requests: write
     env:
-      HUSKY: '0'
       GH_TOKEN: ${{ github.token }}
       GITHUB_TOKEN: ${{ github.token }}
       DRY_RUN: ${{ github.event_name == 'workflow_dispatch' }}
@@ -65,22 +65,18 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26.15.1
-          cache: pnpm
-          cache-dependency-path: |
-            pnpm-lock.yaml
-            mc-tools/pnpm-lock.yaml
-
-      - name: 📄 Overlay contributed .zs files
-        env:
-          PR_NUMBER: ${{ steps.pr.outputs.number }}
-          HEAD_SHA: ${{ steps.pr.outputs.head_sha }}
-        run: node .github/ci/src/zs-format-review.ts overlay
 
       - name: 📦 Install formatter dependencies
         run: |
           pnpm install --frozen-lockfile --reporter=default
           pnpm -C mc-tools install --frozen-lockfile --reporter=default
           pnpm -C mc-tools --filter @mctools/format --filter @mctools/eslint-plugin-zs run build
+
+      - name: 📄 Overlay contributed .zs files
+        env:
+          PR_NUMBER: ${{ steps.pr.outputs.number }}
+          HEAD_SHA: ${{ steps.pr.outputs.head_sha }}
+        run: node .github/ci/src/zs-format-review.ts overlay
 
       - name: 🧹 Format and collect suggestions
         id: prep
