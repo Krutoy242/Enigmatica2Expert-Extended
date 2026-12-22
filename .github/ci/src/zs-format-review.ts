@@ -107,7 +107,7 @@ async function overlay(): Promise<void> {
   }
 
   if (overlaid.length > 0) git(['add', '-A', '--', ...overlaid])
-  git(['-c', 'user.name=ci', '-c', 'user.email=ci@local', 'commit', '--allow-empty', '-qm', 'ci: overlay pr zs files'])
+  git(['-c', 'user.name=ci', '-c', 'user.email=ci@local', 'commit', '--no-verify', '--allow-empty', '-qm', 'ci: overlay pr zs files'])
   log(`Overlaid ${prFiles.length} .zs file(s) from ${headSha.slice(0, 8)}`)
 }
 
@@ -354,9 +354,16 @@ async function ledgerHashes(): Promise<string[]> {
   return recorded ? recorded.split(',').filter(Boolean) : []
 }
 
+export function isTargetZsFile(filename: string): boolean {
+  return filename.startsWith('scripts/')
+    && filename.endsWith('.zs')
+    && !filename.startsWith('scripts/craft/')
+    && !filename.split('/').includes('..')
+}
+
 async function listPrZsFiles(): Promise<PrFile[]> {
   const batch = await ctx.client.listAllPages<PrFile>(`/repos/${ctx.owner}/${ctx.repo}/pulls/${ctx.prNumber}/files`)
-  return batch.filter(f => f.filename.endsWith('.zs') && !f.filename.startsWith('scripts/craft/'))
+  return batch.filter(f => isTargetZsFile(f.filename))
 }
 
 async function changedZsFiles(): Promise<Map<string, Set<number> | undefined>> {
