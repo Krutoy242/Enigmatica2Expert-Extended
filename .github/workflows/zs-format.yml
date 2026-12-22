@@ -44,6 +44,7 @@ jobs:
           if [ "$EVENT_NAME" = "pull_request_target" ]; then
             printf 'number=%s\nhead_sha=%s\n' "$PR" "$EVENT_HEAD" >> "$GITHUB_OUTPUT"
           else
+            [[ "$PR" =~ ^[1-9][0-9]*$ ]] || { echo "Invalid PR number: $PR" >&2; exit 1; }
             gh api "repos/$GITHUB_REPOSITORY/pulls/$PR" \
               --jq '"number=\(.number)\nhead_sha=\(.head.sha)"' >> "$GITHUB_OUTPUT"
           fi
@@ -68,7 +69,7 @@ jobs:
 
       - name: 📦 Install formatter dependencies
         run: |
-          pnpm install --frozen-lockfile --reporter=default
+          pnpm install --frozen-lockfile --ignore-scripts --reporter=default
           pnpm -C mc-tools install --frozen-lockfile --reporter=default
           pnpm -C mc-tools --filter @mctools/format --filter @mctools/eslint-plugin-zs run build
 
@@ -79,11 +80,12 @@ jobs:
         run: node .github/ci/src/zs-format-review.ts overlay
 
       - name: 🧹 Format and collect suggestions
-        id: prep
         env:
           PR_NUMBER: ${{ steps.pr.outputs.number }}
         run: node .github/ci/src/zs-format-review.ts prepare
 
+      # Always run when not DRY_RUN: fed an empty diff, reviewdog removes stale
+      # suggestions left on earlier pushes (e.g. inline -> none or inline -> summary).
       - uses: reviewdog/action-setup@d8a7baabd7f3e8544ee4dbde3ee41d0011c3a93f # v1.5.0
         if: env.DRY_RUN != 'true'
         with:
