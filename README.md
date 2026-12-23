@@ -380,6 +380,17 @@ Some screenshots of new worldgen:
 
   It seems like your firewall or proxy settings are not allowing you to download Optifine. Remove the file `config/mod-director/optifine.url.json`.
 
+- **On macOS (Apple Silicon) the game crashes during startup, with nothing in `crash-reports/`.**
+
+  The macOS crash report (`~/Library/Logs/DiagnosticReports/java-*.ips`) shows `libglfw_async.dylib` and `dispatch_sync called on queue already owned by current thread`. `Cleanroom Relauncher` starts the game with `-XstartOnFirstThread`, which the window library in Cleanroom `0.6.13-alpha` cannot run with. Install Cleanroom directly instead (Prism Launcher):
+
+  1. Import the modpack, then close Prism Launcher.
+  2. Download `cleanroom-0.6.13-alpha.zip` from the [Cleanroom release](https://github.com/CleanroomMC/Cleanroom/releases/tag/0.6.13-alpha).
+  3. Copy its `mmc-pack.json` and `patches` folder into the instance folder, replacing `mmc-pack.json`.
+  4. In the instance settings select a Java 25 (arm64) runtime, and do not add `-XstartOnFirstThread` to the Java arguments.
+
+  `Cleanroom Relauncher` detects that Cleanroom is already running and does nothing.
+
 - **I can't see crash logs.**
 
   Crash logs are located in the folder `crash-reports/`. If there are no files, check the file `logs/latest.log`. If there is still no information about the crash, enable debug logging and the generation of the file `debug.log` in your launcher.
