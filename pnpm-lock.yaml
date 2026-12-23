@@ -359,6 +359,13 @@ importers:
       pathe:
         specifier: ^2.0.3
         version: 2.0.3
+      prismarine-nbt:
+        specifier: ^2.8.0
+        version: 2.8.0
+    devDependencies:
+      '@mctools/utils':
+        specifier: workspace:*
+        version: link:../utils
 
   mc-tools/packages/curseforge:
     dependencies:

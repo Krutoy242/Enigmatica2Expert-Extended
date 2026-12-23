@@ -35,6 +35,7 @@
     "zsfind": "tsx mc-tools/packages/zsfind/src/cli.ts",
     "prettify": "mctools-format 'scripts/**/*.zs'",
     "prepare": "node dev/hooks/setup-git.mjs",
+    "preset": "tsx dev/profile.ts",
     "reducer": "mctools-reducer",
     "server": "mctools-reducer restart --server --detach",
     "server:errors": "mctools-errors --config=dev/tools/mct-errors-config.yml --log=\"~server/logs/debug.log\"",

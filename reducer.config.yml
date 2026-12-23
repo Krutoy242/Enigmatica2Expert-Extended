@@ -103,3 +103,103 @@ dependencies:
     - '^OpenBlocks(?: Reopened)?$'
     - '^Actually Additions(?: V2 Coffee Edition)?$'
     - ^Immersive Engineering$
+
+# Named launch profiles switched via `pnpm preset <name>`.
+# Unknown top-level keys are safely ignored by @mctools/reducer's Zod schema.
+profiles:
+  dev:
+    description: Fast daily development (direct Cleanroom MMC launch, ParallelGC, -Xms4G -Xmx4G)
+    prismInstance: E2EE-dev
+    relauncher: false
+    minRamMb: 4096
+    maxRamMb: 4096
+    jvmArgs: '-XX:+UseParallelGC -XX:+UseCompactObjectHeaders -XX:CICompilerCount=2 -XX:SoftRefLRUPolicyMSPerMB=0'
+    enable:
+      - e2ee-agent
+      - baritone-standalone-forge
+      - zenrecipereloading
+      - ProbeZS
+    disable:
+      - cleanroom-relauncher
+      - CraftPresence
+      - SmoothFont
+      - TickCentral
+      - LagGoggles
+      - CustomLoadingScreen
+      - CrashAssistant
+      - IconExporter
+      - JEIExporter
+      - tellme
+      - packcompanion
+  dev-perf:
+    description: Profiling & benchmarking harness mirroring prod (+ e2ee-agent, relauncher.json)
+    prismInstance: E2EE-dev-perf
+    relauncher: true
+    minRamMb: 3072
+    maxRamMb: 3072
+    jvmArgs: '-XX:+UseCompactObjectHeaders'
+    enable:
+      - cleanroom-relauncher
+      - e2ee-agent
+      - CustomLoadingScreen
+      - CrashAssistant
+    disable:
+      - CraftPresence
+      - SmoothFont
+      - TickCentral
+      - LagGoggles
+      - baritone-standalone-forge
+      - zenrecipereloading
+      - ProbeZS
+      - IconExporter
+      - JEIExporter
+      - tellme
+      - packcompanion
+  prod:
+    description: Release player roster (-Xmx3G, default Cleanroom flags, no telemetry)
+    prismInstance: E2EE
+    relauncher: true
+    minRamMb: 3072
+    maxRamMb: 3072
+    jvmArgs: '-XX:+UseCompactObjectHeaders'
+    enable:
+      - cleanroom-relauncher
+      - CustomLoadingScreen
+      - CrashAssistant
+    disable:
+      - CraftPresence
+      - SmoothFont
+      - TickCentral
+      - LagGoggles
+      - e2ee-agent
+      - baritone-standalone-forge
+      - zenrecipereloading
+      - ProbeZS
+      - IconExporter
+      - JEIExporter
+      - tellme
+      - packcompanion
+  prod-perf:
+    description: Lag-debugging variant for players/admins (prod + TickCentral + LagGoggles)
+    prismInstance: E2EE-prod-perf
+    relauncher: true
+    minRamMb: 2048
+    maxRamMb: 4096
+    jvmArgs: '-XX:+UseCompactObjectHeaders'
+    enable:
+      - cleanroom-relauncher
+      - CustomLoadingScreen
+      - CrashAssistant
+      - TickCentral
+      - LagGoggles
+    disable:
+      - CraftPresence
+      - SmoothFont
+      - e2ee-agent
+      - baritone-standalone-forge
+      - zenrecipereloading
+      - ProbeZS
+      - IconExporter
+      - JEIExporter
+      - tellme
+      - packcompanion

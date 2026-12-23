@@ -4,7 +4,7 @@
   "targetJavaVersion": 25,
   "targetVendor": "Azul Zulu",
   "javaPath": "",
-  "args": "-XX:+UseCompactObjectHeaders ",
+  "args": "-XX:+UseCompactObjectHeaders",
   "autoSetup": true,
   "enableRelauncher": true,
   "fetchUpdates": false,

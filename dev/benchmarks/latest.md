@@ -1,337 +1,1244 @@
-## Minecraft load time benchmark
+# Minecraft load time benchmark
 
 ---
 
 <p align="center" style="font-size:160%;">
 MC total load time:<br>
-292 sec
+<b>333 sec</b>
 <br>
-<sup><sub>(
-4:52 min
-)</sub></sup>
+<sup><sub>(5:33 min · 496 mods · FML 289.1s · UT 317.2s · VF 333.9s · TCon 32k tex)</sub></sup>
 </p>
 
-<br>
-<!--
-Note for image scripts:
-  - Newlines are ignored
-  - This characters cant be used: +<"%#
--->
-<p align="center">
-<img alt="Loading Timeline" src="https://quickchart.io/chart.png?w=400&h=60&c={
-  type: 'horizontalBar',
+> ⚠️ ProbeZS took 2.1s (check dumpDZS=true in config/probezs.cfg)
+
+<p align="center"><img alt="Recent Launch Trend" src="https://quickchart.io/chart.png?v=4&w=760&h=185&c={
+  type: 'line',
   data: {
+    labels: [
+      '',
+      '-18',
+      '',
+      '',
+      '-15',
+      '',
+      '',
+      '-12',
+      '',
+      '',
+      '-9',
+      '',
+      '',
+      '-6',
+      '',
+      '',
+      '-3',
+      '',
+      '',
+      'Now',
+    ],
     datasets: [
-        {label: 'Mixins\n', data: [48.00]},
-        {label: 'Construction\n', data: [46.00]},
-        {label: 'PreInit\n', data: [145.00]},
-        {label: 'Init\n', data: [51.00]},
-    ]
+      {
+        data: [
+          308.1,
+          317.8,
+          357,
+          444.6,
+          401.6,
+          385.3,
+          358,
+          354.6,
+          329.5,
+          316.9,
+          433.1,
+          348.2,
+          371.1,
+          330.2,
+          323.4,
+          323,
+          293,
+          419.2,
+          377.4,
+          333.9,
+        ],
+        borderColor: '%232563eb',
+        backgroundColor: 'rgba(37,99,235,0.22)',
+        fill: true,
+        tension: 0.35,
+        borderWidth: 2,
+        pointRadius: [
+          2.5,
+          2.5,
+          2.5,
+          2.5,
+          2.5,
+          2.5,
+          2.5,
+          2.5,
+          2.5,
+          2.5,
+          2.5,
+          2.5,
+          2.5,
+          2.5,
+          2.5,
+          2.5,
+          2.5,
+          2.5,
+          2.5,
+          6,
+        ],
+        pointBackgroundColor: [
+          '%2394a3b8',
+          '%2394a3b8',
+          '%2394a3b8',
+          '%2394a3b8',
+          '%2394a3b8',
+          '%2394a3b8',
+          '%2394a3b8',
+          '%2394a3b8',
+          '%2394a3b8',
+          '%2394a3b8',
+          '%2394a3b8',
+          '%2394a3b8',
+          '%2394a3b8',
+          '%2394a3b8',
+          '%2394a3b8',
+          '%2394a3b8',
+          '%2394a3b8',
+          '%2394a3b8',
+          '%2394a3b8',
+          '%232563eb',
+        ],
+        pointBorderColor: [
+          '%2394a3b8',
+          '%2394a3b8',
+          '%2394a3b8',
+          '%2394a3b8',
+          '%2394a3b8',
+          '%2394a3b8',
+          '%2394a3b8',
+          '%2394a3b8',
+          '%2394a3b8',
+          '%2394a3b8',
+          '%2394a3b8',
+          '%2394a3b8',
+          '%2394a3b8',
+          '%2394a3b8',
+          '%2394a3b8',
+          '%2394a3b8',
+          '%2394a3b8',
+          '%2394a3b8',
+          '%2394a3b8',
+          '%232563eb',
+        ],
+      },
+    ],
   },
   options: {
-    layout: { padding: { top: 10 } },
-    scales: {
-      xAxes: [{display: false, stacked: true}],
-      yAxes: [{display: false, stacked: true}],
+    layout: {
+      padding: { right: 12 },
     },
-    elements: {rectangle: {borderWidth: 2}},
-    legend: {display: false},
-    plugins: {datalabels: {
-      color: 'white',
-      font: {
-        family: 'Consolas',
+    plugins: {
+      legend: { display: false },
+      title: {
+        display: true,
+        text: 'Last 20 launches (s) · median 351.4s',
+        color: '%2394a3b8',
+        font: { size: 11 },
       },
-      formatter: (value, context) =>
-        [context.dataset.label, value, 's'].join('')
-    }},
-    annotation: {
-      clip: false,
-      annotations: [{
-          type: 'line',
-          scaleID: 'x-axis-0',
-          value: 48,
-          borderColor: 'black',
-          label: {
-            content: 'Window appear',
-            fontSize: 8,
-            enabled: true,
-            xPadding: 8, yPadding: 2,
-            yAdjust: -20
+      annotation: {
+        annotations: {
+          med: {
+            type: 'line',
+            yMin: 351.4,
+            yMax: 351.4,
+            borderColor: 'rgba(148,163,184,0.75)',
+            borderDash: [4, 4],
+            borderWidth: 1,
           },
-        }
-      ]
-    },
-  }
-}"/>
-</p>
-
-<br>
-
-# Mods Loading Time
-
-<p align="center">
-<img alt="Mods Loading Time" src="https://quickchart.io/chart.png?w=400&h=300&c={
-  type: 'outlabeledPie',
-  options: {
-    rotation: Math.PI,
-    cutoutPercentage: 25,
-    plugins: {
-      legend: !1,
-      outlabels: {
-        stretch: 5,
-        padding: 1,
-        text: (v,i)=>[
-          v.labels[v.dataIndex],' ',
-          (v.percent*1000|0)/10,
-          String.fromCharCode(37)].join('')
-      }
-    }
-  },
-  data: {...
-`
-5161a8  7.56s CraftTweaker2;
-6a3eba  5.97s Ender IO CEu;
-5A359E  1.51s [VF ModelBake];
-8f304e  5.66s Astral Sorcery;
-213664  4.69s Forestry;
-1C2E55  1.19s [VF ModelBake];
-a651a8  4.13s IndustrialCraft 2;
-3e8160  4.04s The Twilight Forest;
-cd922c  4.03s NuclearCraft;
-813e81  4.06s OpenComputers;
-176e6e  3.59s Recurrent Complex Volts;
-436e17  4.23s Had Enough Items;
-395E14  8.29s [JEI Plugins];
-3e68ba  2.85s AE2 Unofficial Extended Life;
-35589E  0.70s [VF ModelBake];
-7c813e  2.76s Thaumcraft;
-308f7e  2.69s Quark: RotN Edition;
-308f53  2.69s Village Names;
-8c2ccd  2.71s Immersive Engineering;
-6e5e17  2.68s Tinkers' Antique;
-444444 38.46s 23 Other mods;
-333333 52.44s 158 'Fast' mods (1.0s - 0.1s);
-222222  8.61s 307 'Instant' mods (%3C 0.1s)
-`
-    .split(';').reduce((a, l) => {
-      l.match(/(\w{6}) *(\d*\.\d*) ?s (.*)/s)
-      .slice(1).map((a, i) => [[String.fromCharCode(35),a].join(''), a,
-        a.length > 15 ? a.split(/(?%3C=.{9})\s(?=\S{5})/).join('\n') : a
-      ][i])
-      .forEach((s, i) =>
-        [a.datasets[0].backgroundColor, a.datasets[0].data, a.labels][i].push(s)
-      );
-      return a
-    }, {
-      labels: [],
-      datasets: [{
-        backgroundColor: [],
-        data: [],
-        borderColor: 'rgba(22,22,22,0.3)',
-        borderWidth: 1
-      }]
-    })
-  }
-}"/>
-</p>
-
-<br>
-
-# Loader steps
-
-Show how much time each mod takes on each game load phase.
-
-JEI/HEI not included, since its load time based on other mods and overal item count.
-
-<p align="center">
-<img alt="Loader Steps" src="https://quickchart.io/chart.png?w=400&h=450&c={
-  options: {
-    scales: {
-      xAxes: [{stacked: true}],
-      yAxes: [{stacked: true}],
-    },
-    plugins: {
-      datalabels: {
-        anchor: 'end',
-        align: 'top',
-        color: 'white',
-        backgroundColor: 'rgba(46, 140, 171, 0.6)',
-        borderColor: 'rgba(41, 168, 194, 1.0)',
-        borderWidth: 0.5,
-        borderRadius: 3,
-        padding: 0,
-        font: {size:10},
-        formatter: (v,ctx) =>
-          ctx.datasetIndex!=ctx.chart.data.datasets.length-1 ? null
-            : [((ctx.chart.data.datasets.reduce((a,b)=>a- -b.data[ctx.dataIndex],0)*10)|0)/10,'s'].join('')
+        },
       },
-      colorschemes: {
-        scheme: 'office.Damask6'
-      }
-    }
-  },
-  type: 'bar',
-  data: {...(() => {
-    let a = { labels: [], datasets: [] };
-`
-0: Construction;
-1: Loading Resources;
-2: PreInitialization;
-3: Initialization;
-4: InterModComms;
-5: LoadComplete;
-6: ModIdMapping;
-7: Other
-`
-    .split(';')
-      .map(l => l.match(/\d: (.*)/).slice(1))
-      .forEach(([name]) => a.datasets.push({ label: name, data: [] }));
-`
-                                  0      1      2      3      4      5      6      7;
-CraftTweaker2                 | 0.16| 0.00| 3.00| 4.36| 0.00| 0.04| 0.00| 0.00;
-Ender IO CEu                  | 0.75| 0.01| 2.20| 0.17| 1.33| 0.00| 0.02| 1.51;
-Astral Sorcery                | 0.14| 0.00| 4.52| 0.99| 0.00| 0.00| 0.00| 0.00;
-Forestry                      | 0.45| 0.01| 2.16| 0.89| 0.00| 0.00| 0.00| 1.19;
-IndustrialCraft 2             | 0.52| 0.01| 2.92| 0.69| 0.00| 0.00| 0.00| 0.00;
-The Twilight Forest           | 2.18| 0.01| 1.66| 0.20| 0.00| 0.00| 0.00| 0.00;
-NuclearCraft                  | 0.05| 0.01| 3.04| 0.90| 0.00| 0.00| 0.03| 0.00;
-OpenComputers                 | 0.14| 0.01| 1.37| 1.58| 0.08| 0.00| 0.00| 0.44;
-Recurrent Complex Volts       | 0.26| 0.00| 0.35| 2.98| 0.00| 0.00| 0.00| 0.00;
-AE2 Unofficial Extended Life  | 0.07| 0.01| 1.47| 0.60| 0.01| 0.00| 0.00| 0.70;
-[Mod Average]                 | 0.08| 0.00| 0.16| 0.08| 0.00| 0.01| 0.00| 0.01
-`
-    .split(';').slice(1)
-      .map(l => l.split('|').map(s => s.trim()))
-      .forEach(([name, ...arr], i) => {
-        a.labels.push(name);
-        arr.forEach((v, j) => a.datasets[j].data[i] = v)
-      }); return a
-  })()}
-}"/>
-</p>
-
-<br>
-
-# TOP JEI Registered Plugis
-
-<p align="center">
-<img alt="TOP JEI Registered Plugis" src="https://quickchart.io/chart.png?w=500&h=200&c={
-  options: {
-    elements: { rectangle: { borderWidth: 1 } },
-    legend: false,
+    },
     scales: {
-      yAxes: [{ ticks: { fontSize: 9, fontFamily: 'Verdana' }}],
+      x: {
+        ticks: {
+          color: '%2394a3b8',
+          font: { size: 10 },
+          autoSkip: false,
+        },
+        grid: {
+          color: 'rgba(128,128,128,0.22)',
+        },
+      },
+      y: {
+        suggestedMin: 260,
+        suggestedMax: 470,
+        ticks: {
+          color: '%2394a3b8',
+          font: { size: 11 },
+        },
+        grid: {
+          color: 'rgba(128,128,128,0.22)',
+        },
+      },
     },
   },
-  type: 'horizontalBar',
-    data: {...(() => {
-      let a = {
-        labels: [], datasets: [{
-          backgroundColor: 'rgba(0, 99, 132, 0.5)',
-          borderColor: 'rgb(0, 99, 132)',
-          data: []
-        }]
-      };
-`
- 1.09: jeresources.jei.JEIConfig;
- 0.82: mezz.jei.plugins.vanilla.VanillaPlugin;
- 0.75: ic2.jeiIntegration.SubModule;
- 0.72: com.rwtema.extrautils2.crafting.jei.XUJEIPlugin;
- 0.56: com.buuz135.industrial.jei.JEICustomPlugin;
- 0.52: crazypants.enderio.machines.integration.jei.MachinesPlugin;
- 0.37: knightminer.tcomplement.plugin.jei.JEIPlugin;
- 0.24: exnihilocreatio.compatibility.jei.CompatJEI;
- 0.21: cofh.thermalexpansion.plugins.jei.JEIPluginTE;
- 0.20: lach_01298.qmd.jei.QMDJEI;
- 0.18: roidrole.thaumicinfo.HEIPlugin;
- 0.16: crazypants.enderio.base.integration.jei.JeiPlugin;
- 2.46: Other
-`
-        .split(';')
-        .map(l => l.split(':'))
-        .forEach(([time, name]) => {
-          a.labels.push(name);
-          a.datasets[0].data.push(time)
-        })
-        ; return a
-    })()
-  }
-}"/>
-</p>
+}"/></p>
 
 <br>
 
-# FML Stuff
+## Startup Lifecycle
 
-Loading bars that usually not related to specific mods.
+Windows: **Relauncher** @-5s → **White window** @41.6s → **Mojang splash** @43.8s → **Custom loader** @77.8s
 
-⚠️ Shows only steps that took 1.0 sec or more.
-
-<p align="center">
-<img alt="FML Stuff" src="https://quickchart.io/chart.png?w=500&h=400&c={
+<p align="center"><img alt="Startup Lifecycle" src="https://quickchart.io/chart.png?v=4&w=760&h=455&c={
+  type: 'bar',
+  data: {
+    labels: [
+      'Relauncher (5s)',
+      'Pre-FML Bootstrap (48s)',
+      'Construction (42s)',
+      'PreInit (95s)',
+      'Registry: Blocks/Items (14.3s)',
+      'Rendering Setup (51.7s)',
+      'Registry: Recipes/CT (17s)',
+      'Init (17s)',
+      'IMC (2s)',
+      'PostInit (20s)',
+      'LoadComplete (23s)',
+      'ModIdMapping %2B Finish (3.9s)',
+      '∥ VF Texture search (96k) (17.3s)',
+      '∥ VF Item baking (18k) (54.2s)',
+      '∥ HEI Bg search (0.5s)',
+    ],
+    datasets: [
+      {
+        data: [
+          [-5, 0],
+          [0, 48],
+          [48, 90],
+          [90, 185],
+          [185, 199.3],
+          [199.3, 251],
+          [251, 268],
+          [268, 285],
+          [285, 287],
+          [287, 307],
+          [307, 330],
+          [330, 333.9],
+          [199.8, 217],
+          [251, 305],
+          [313.5, 314],
+        ],
+        backgroundColor: [
+          '%23a855f7',
+          '%237c3aed',
+          '%232563eb',
+          '%232563eb',
+          '%23d97706',
+          '%230d9488',
+          '%23d97706',
+          '%232563eb',
+          '%232563eb',
+          '%232563eb',
+          '%232563eb',
+          '%2364748b',
+          '%23e11d48',
+          '%23e11d48',
+          '%23e11d48',
+        ],
+        borderRadius: 6,
+        borderSkipped: false,
+      },
+    ],
+  },
   options: {
-    rotation: Math.PI*1.125,
-    cutoutPercentage: 55,
+    indexAxis: 'y',
     plugins: {
-      legend: !1,
+      legend: { display: false },
+      title: {
+        display: true,
+        text: 'Main thread phases %26 ∥ background tracks (s)',
+        color: '%2394a3b8',
+        font: { size: 12 },
+      },
+      annotation: {
+        annotations: {
+          winLine0: {
+            type: 'line',
+            drawTime: 'beforeDatasetsDraw',
+            xMin: -5,
+            xMax: -5,
+            borderColor: '%23a855f7',
+            borderWidth: 2,
+            borderDash: [4, 3],
+          },
+          winLabel0: {
+            type: 'line',
+            drawTime: 'afterDatasetsDraw',
+            xMin: -5,
+            xMax: -5,
+            borderColor: 'rgba(0,0,0,0)',
+            borderWidth: 0,
+            label: {
+              display: true,
+              content: 'Relauncher (-5s)',
+              position: 'start',
+              yAdjust: -102,
+              backgroundColor: '%23a855f7',
+              color: '%23ffffff',
+              font: { size: 9, weight: 'bold' },
+              padding: 3,
+            },
+          },
+          winLine1: {
+            type: 'line',
+            drawTime: 'beforeDatasetsDraw',
+            xMin: 41.6,
+            xMax: 41.6,
+            borderColor: '%2338bdf8',
+            borderWidth: 2,
+            borderDash: [4, 3],
+          },
+          winLabel1: {
+            type: 'line',
+            drawTime: 'afterDatasetsDraw',
+            xMin: 41.6,
+            xMax: 41.6,
+            borderColor: 'rgba(0,0,0,0)',
+            borderWidth: 0,
+            label: {
+              display: true,
+              content: 'White w‍indow (41.6s)',
+              position: 'start',
+              yAdjust: -74,
+              backgroundColor: '%2338bdf8',
+              color: '%23ffffff',
+              font: { size: 9, weight: 'bold' },
+              padding: 3,
+            },
+          },
+          winLine2: {
+            type: 'line',
+            drawTime: 'beforeDatasetsDraw',
+            xMin: 43.8,
+            xMax: 43.8,
+            borderColor: '%23f59e0b',
+            borderWidth: 2,
+            borderDash: [4, 3],
+          },
+          winLabel2: {
+            type: 'line',
+            drawTime: 'afterDatasetsDraw',
+            xMin: 43.8,
+            xMax: 43.8,
+            borderColor: 'rgba(0,0,0,0)',
+            borderWidth: 0,
+            label: {
+              display: true,
+              content: 'Mojang splash (43.8s)',
+              position: 'start',
+              yAdjust: -46,
+              backgroundColor: '%23f59e0b',
+              color: '%23ffffff',
+              font: { size: 9, weight: 'bold' },
+              padding: 3,
+            },
+          },
+          winLine3: {
+            type: 'line',
+            drawTime: 'beforeDatasetsDraw',
+            xMin: 77.8,
+            xMax: 77.8,
+            borderColor: '%2310b981',
+            borderWidth: 2,
+            borderDash: [4, 3],
+          },
+          winLabel3: {
+            type: 'line',
+            drawTime: 'afterDatasetsDraw',
+            xMin: 77.8,
+            xMax: 77.8,
+            borderColor: 'rgba(0,0,0,0)',
+            borderWidth: 0,
+            label: {
+              display: true,
+              content: 'Custom loader (77.8s)',
+              position: 'start',
+              yAdjust: -18,
+              backgroundColor: '%2310b981',
+              color: '%23ffffff',
+              font: { size: 9, weight: 'bold' },
+              padding: 3,
+            },
+          },
+        },
+      },
+    },
+    scales: {
+      x: {
+        min: -5,
+        max: 334,
+        ticks: {
+          color: '%2394a3b8',
+          font: { size: 11 },
+        },
+        grid: {
+          color: 'rgba(128,128,128,0.22)',
+        },
+      },
+      y: {
+        ticks: {
+          autoSkip: false,
+          color: '%2394a3b8',
+          font: { size: 11 },
+        },
+        grid: {
+          color: 'rgba(128,128,128,0.22)',
+        },
+      },
+    },
+  },
+}"/></p>
+
+<br>
+
+## Mods Loading Time
+
+<p align="center"><img alt="Mods Loading Time" src="https://quickchart.io/chart.png?v=2.9.4&w=760&h=628&c={
+  type: 'outlabeledPie',
+  data: {
+    labels: [
+      'Had Enough Items',
+      '[JEI Plugins]',
+      'Custom Loading Screen',
+      'Astral Sorcery',
+      'Ender IO CEu',
+      'Ender IO CEu · Bake',
+      'Quark: RotN Edition',
+      'CraftTweaker2',
+      'Aqua Acrobatics',
+      'Forestry',
+      'Forestry · Bake',
+      'OpenComputers',
+      'IndustrialCraft 2',
+      'NuclearCraft',
+      'AE2 Unofficial Extended…',
+      'AE2 Unoffici… · Bake',
+      'Recurrent Complex Volts',
+      'Village Names',
+      'Immersive Engineering',
+      'The Twilight Forest',
+      '24 Other (>1s)',
+      '160 Fast (0.1–1s)',
+      '296 Instant (%3C0.1s)',
+    ],
+    datasets: [
+      {
+        data: [
+          16.3,
+          5.5,
+          11.4,
+          8.7,
+          4.7,
+          2.7,
+          7.3,
+          7,
+          5.1,
+          3.6,
+          1.2,
+          4.3,
+          4,
+          4,
+          2.3,
+          1.5,
+          3.5,
+          2.8,
+          2.6,
+          2.5,
+          40.1,
+          51.5,
+          8.1,
+        ],
+        backgroundColor: [
+          '%235a362c',
+          '%234d2e25',
+          '%238fba3e',
+          '%235f2ccd',
+          '%23175d6e',
+          '%23144f5e',
+          '%23989e21',
+          '%23219e49',
+          '%23219e93',
+          '%235f6421',
+          '%2351551c',
+          '%238f4630',
+          '%235251a8',
+          '%236a813e',
+          '%235a2c45',
+          '%234d253b',
+          '%2349ba3e',
+          '%23308f68',
+          '%23308f89',
+          '%23369e21',
+          '%23334155',
+          '%23475569',
+          '%2364748b',
+        ],
+        borderColor: 'rgba(128,128,128,0.35)',
+        borderWidth: 1,
+      },
+    ],
+  },
+  options: {
+    rotation: -2.1362830044410597,
+    zoomOutPercentage: 30,
+    cutoutPercentage: 30,
+    layout: {
+      padding: {
+        top: 28,
+        bottom: 52,
+        left: 32,
+        right: 44,
+      },
+    },
+    plugins: {
+      legend: false,
       outlabels: {
-        stretch: 5,
-        padding: 1,
-        text: (v)=>v.labels
+        text: '%25l %25p',
+        color: '%23ffffff',
+        stretch: 6,
+        padding: 2,
+        lineWidth: 1,
+        font: { minSize: 9, maxSize: 10 },
       },
       doughnutlabel: {
         labels: [
           {
-            text: 'FML stuff:',
-            color: 'rgba(128, 128, 128, 0.5)',
-            font: {size: 18}
+            text: 'Mods',
+            font: { size: 12 },
+            color: 'rgba(148,163,184,0.85)',
           },
           {
-            text: '117.42s',
-            color: 'rgba(128, 128, 128, 1)',
-            font: {size: 22}
-          }
-        ]
+            text: '200.4s',
+            font: { size: 19, weight: 'bold' },
+            color: '%2394a3b8',
+          },
+        ],
       },
-    }
+    },
   },
-  type: 'outlabeledPie',
-  data: {...(() => {
-    let a = {
-      labels: [],
-      datasets: [{
-        backgroundColor: [],
-        data: [],
-        borderColor: 'rgba(22,22,22,0.3)',
-        borderWidth: 2
-      }]
-    };
-`
-994400  1.72s Reloading;
-005F99  2.48s Loading Resource - AssetLibrary;
-409900  1.02s CCL ModelLoading: Blocks;
-2C9900  4.88s Preloading 53594 textures;
-229900  1.75s Texture loading;
-009911  5.64s Posting bake events;
-00991C 35.49s Setting up dynamic models;
-009926 35.60s Loading Resource - ModelManager;
-00998C 36.44s Rendering Setup;
-440099  1.29s XML Recipes;
-4F0099  1.84s InterModComms;
-990069 13.55s [VintageFix]: Texture search 96288 sprites;
-99005F  5.02s Preloaded 34001 sprites
-`
-    .split(';')
-      .map(l => l.match(/(\w{6}) *(\d*\.\d*) ?s (.*)/s))
-      .forEach(([, col, time, name]) => {
-        a.labels.push([
-          name.length > 15 ? name.split(/(?%3C=.{11})\s(?=\S{6})/).join('\n') : name
-          , ' ', time, 's'
-        ].join(''));
-        a.datasets[0].data.push(parseFloat(time));
-        a.datasets[0].backgroundColor.push([String.fromCharCode(35), col].join(''))
-      })
-      ; return a
-  })()}
-}"/>
-</p>
+}"/></p>
+
+<br>
+
+## Loader Steps
+
+JEI/HEI excluded since their load time scales with overall item count.
+
+<p align="center"><img alt="Loader Steps Heatmap" src="https://quickchart.io/chart.png?v=4&w=760&h=395&c={
+  type: 'matrix',
+  data: {
+    datasets: [
+      {
+        data: [
+          {
+            x: 'Construct',
+            y: 'Custom Loading Screen',
+            v: 11.4,
+          },
+          {
+            x: 'PreInit',
+            y: 'Custom Loading Screen',
+            v: 0,
+          },
+          {
+            x: 'Init',
+            y: 'Custom Loading Screen',
+            v: 0,
+          },
+          {
+            x: 'IMC',
+            y: 'Custom Loading Screen',
+            v: 0,
+          },
+          {
+            x: 'PostInit',
+            y: 'Custom Loading Screen',
+            v: 0,
+          },
+          {
+            x: 'Other',
+            y: 'Custom Loading Screen',
+            v: 0,
+          },
+          { x: 'Construct', y: 'Astral Sorcery', v: 0.2 },
+          { x: 'PreInit', y: 'Astral Sorcery', v: 7.2 },
+          { x: 'Init', y: 'Astral Sorcery', v: 0.6 },
+          { x: 'IMC', y: 'Astral Sorcery', v: 0 },
+          { x: 'PostInit', y: 'Astral Sorcery', v: 0.7 },
+          { x: 'Other', y: 'Astral Sorcery', v: 0 },
+          { x: 'Construct', y: 'Ender IO CEu', v: 0.7 },
+          { x: 'PreInit', y: 'Ender IO CEu', v: 2.4 },
+          { x: 'Init', y: 'Ender IO CEu', v: 0.1 },
+          { x: 'IMC', y: 'Ender IO CEu', v: 1.3 },
+          { x: 'PostInit', y: 'Ender IO CEu', v: 0.1 },
+          { x: 'Other', y: 'Ender IO CEu', v: 2.7 },
+          {
+            x: 'Construct',
+            y: 'Quark: RotN Edition',
+            v: 0.1,
+          },
+          {
+            x: 'PreInit',
+            y: 'Quark: RotN Edition',
+            v: 7.1,
+          },
+          {
+            x: 'Init',
+            y: 'Quark: RotN Edition',
+            v: 0.1,
+          },
+          {
+            x: 'IMC',
+            y: 'Quark: RotN Edition',
+            v: 0,
+          },
+          {
+            x: 'PostInit',
+            y: 'Quark: RotN Edition',
+            v: 0.1,
+          },
+          {
+            x: 'Other',
+            y: 'Quark: RotN Edition',
+            v: 0,
+          },
+          { x: 'Construct', y: 'CraftTweaker2', v: 0.1 },
+          { x: 'PreInit', y: 'CraftTweaker2', v: 2.9 },
+          { x: 'Init', y: 'CraftTweaker2', v: 0 },
+          { x: 'IMC', y: 'CraftTweaker2', v: 0 },
+          { x: 'PostInit', y: 'CraftTweaker2', v: 4 },
+          { x: 'Other', y: 'CraftTweaker2', v: 0 },
+          { x: 'Construct', y: 'Aqua Acrobatics', v: 0 },
+          { x: 'PreInit', y: 'Aqua Acrobatics', v: 5 },
+          { x: 'Init', y: 'Aqua Acrobatics', v: 0 },
+          { x: 'IMC', y: 'Aqua Acrobatics', v: 0 },
+          { x: 'PostInit', y: 'Aqua Acrobatics', v: 0 },
+          { x: 'Other', y: 'Aqua Acrobatics', v: 0 },
+          { x: 'Construct', y: 'Forestry', v: 0.4 },
+          { x: 'PreInit', y: 'Forestry', v: 2.3 },
+          { x: 'Init', y: 'Forestry', v: 0.4 },
+          { x: 'IMC', y: 'Forestry', v: 0 },
+          { x: 'PostInit', y: 'Forestry', v: 0.5 },
+          { x: 'Other', y: 'Forestry', v: 1.2 },
+          { x: 'Construct', y: 'OpenComputers', v: 0.2 },
+          { x: 'PreInit', y: 'OpenComputers', v: 1.2 },
+          { x: 'Init', y: 'OpenComputers', v: 2.4 },
+          { x: 'IMC', y: 'OpenComputers', v: 0.1 },
+          { x: 'PostInit', y: 'OpenComputers', v: 0 },
+          { x: 'Other', y: 'OpenComputers', v: 0.5 },
+          { x: 'Construct', y: 'IndustrialCraft 2', v: 0.5 },
+          { x: 'PreInit', y: 'IndustrialCraft 2', v: 2.9 },
+          { x: 'Init', y: 'IndustrialCraft 2', v: 0.4 },
+          { x: 'IMC', y: 'IndustrialCraft 2', v: 0 },
+          { x: 'PostInit', y: 'IndustrialCraft 2', v: 0.2 },
+          { x: 'Other', y: 'IndustrialCraft 2', v: 0 },
+          { x: 'Construct', y: 'NuclearCraft', v: 0.1 },
+          { x: 'PreInit', y: 'NuclearCraft', v: 3 },
+          { x: 'Init', y: 'NuclearCraft', v: 0.3 },
+          { x: 'IMC', y: 'NuclearCraft', v: 0 },
+          { x: 'PostInit', y: 'NuclearCraft', v: 0.6 },
+          { x: 'Other', y: 'NuclearCraft', v: 0 },
+        ],
+        backgroundColor(c) {
+          const v = c.dataset.data[c.dataIndex].v;
+          if (v %3C= 0) return 'rgba(128,128,128,0.12)';
+          if (v %3C 0.2) return 'rgba(59,130,246,0.22)';
+          const t = Math.min(1, v / 11.4);
+          if (t %3C 0.35) return 'rgba(29,78,216,' %2B (0.68 %2B t * 0.85).toFixed(2) %2B ')';
+          if (t %3C 0.7) return 'rgba(180,83,9,' %2B (0.78 %2B t * 0.25).toFixed(2) %2B ')';
+          return 'rgba(185,28,28,' %2B (0.86 %2B t * 0.14).toFixed(2) %2B ')';
+        },
+        borderColor: 'rgba(128,128,128,0.22)',
+        borderWidth: 1,
+        width(c) {
+          const a = c.chart.chartArea;
+          return a ? a.width / 6 - 2 : 40;
+        },
+        height(c) {
+          const a = c.chart.chartArea;
+          return a ? a.height / 10 - 2 : 22;
+        },
+      },
+    ],
+  },
+  options: {
+    plugins: {
+      legend: { display: false },
+      title: {
+        display: true,
+        text: 'Top 10 Mods × FML Phases (seconds · hotter = slower)',
+        color: '%2394a3b8',
+        font: { size: 11 },
+      },
+      datalabels: {
+        display: true,
+        color: '%23ffffff',
+        font: { size: 10, weight: 'bold' },
+        formatter(d) {
+          return d.v >= 0.2 ? d.v.toFixed(1) : '';
+        },
+      },
+    },
+    scales: {
+      x: {
+        type: 'category',
+        labels: [
+          'Construct',
+          'PreInit',
+          'Init',
+          'IMC',
+          'PostInit',
+          'Other',
+        ],
+        offset: true,
+        ticks: { autoSkip: false, color: '%2394a3b8', font: { size: 11 } },
+        grid: { display: false },
+      },
+      y: {
+        type: 'category',
+        labels: [
+          'NuclearCraft',
+          'IndustrialCraft 2',
+          'OpenComputers',
+          'Forestry',
+          'Aqua Acrobatics',
+          'CraftTweaker2',
+          'Quark: RotN Edition',
+          'Ender IO CEu',
+          'Astral Sorcery',
+          'Custom Loading Screen',
+        ],
+        offset: true,
+        ticks: { autoSkip: false, color: '%2394a3b8', font: { size: 11 } },
+        grid: { display: false },
+      },
+    },
+  },
+}"/></p>
+
+<br>
+
+## Boot Time Flow & Engine Breakdown
+
+<p align="center"><img alt="Boot Time Flow (Sankey)" src="https://quickchart.io/chart.png?v=4&w=760&h=460&c={
+  type: 'sankey',
+  data: {
+    datasets: [
+      {
+        data: [
+          { from: 'Boot 334s', to: 'Mods 200s', flow: 200 },
+          { from: 'Boot 334s', to: 'Engine 133s', flow: 133 },
+          { from: 'Mods 200s', to: 'Top mods (101s)', flow: 101 },
+          { from: 'Mods 200s', to: 'Other >1s (40s)', flow: 40 },
+          { from: 'Mods 200s', to: 'Fast/Instant (60s)', flow: 60 },
+          {
+            from: 'Engine 133s',
+            to: 'Dynamic model setup (26.3s)',
+            flow: 26,
+          },
+          {
+            from: 'Engine 133s',
+            to: 'Resource reloads (23.6s)',
+            flow: 24,
+          },
+          {
+            from: 'Engine 133s',
+            to: 'CT ZenScript (15.1s)',
+            flow: 15,
+          },
+          {
+            from: 'Engine 133s',
+            to: 'VF sprite preload (10s)',
+            flow: 10,
+          },
+          {
+            from: 'Engine 133s',
+            to: 'Other engine (58.5s)',
+            flow: 58,
+          },
+        ],
+        colorFrom: '%232563eb',
+        colorTo: '%230d9488',
+        colorMode: 'gradient',
+        color: '%23f8fafc',
+      },
+    ],
+  },
+  options: {
+    layout: {
+      padding: {
+        top: 8,
+        bottom: 26,
+        left: 8,
+        right: 8,
+      },
+    },
+    nodeLabels: {
+      color: '%23f8fafc',
+      backgroundColor: 'rgba(15,23,42,0.82)',
+      borderRadius: 4,
+      padding: 2,
+      font: { size: 9, weight: 'bold' },
+    },
+    plugins: {
+      legend: { display: false },
+      title: {
+        display: true,
+        text: 'Where 334s goes · Atlas 8192×8192 (256 MB VRAM)',
+        color: '%2394a3b8',
+        font: { size: 11 },
+      },
+    },
+  },
+}"/></p>
+
+<br>
+
+## TOP JEI Registered Plugins
+
+153 plugins · Total 20.5s · Plugins 5.5s wall / 11s CPU [1.99x parallel] · Registry 1.4s · Categories 1.1s · +141 more (3.05s)
+
+<p align="center"><img alt="TOP JEI Registered Plugins" src="https://quickchart.io/chart.png?v=4&w=820&h=363&c={
+  type: 'bar',
+  data: {
+    labels: [
+      'mezz.jei.plugins.vanilla.VanillaPlugin (1.32s)',
+      'com.buuz135.industrial.jei.JEICustomPlugin (1.18s)',
+      'jeresources.jei.JEIConfig (1.13s)',
+      'crazypants.enderio.machines.integration.jei.MachinesPlugin (1.02s)',
+      'com.rwtema.extrautils2.crafting.jei.XUJEIPlugin (0.65s)',
+      'ic2.jeiIntegration.SubModule (0.63s)',
+      'crazypants.enderio.base.integration.jei.JeiPlugin (0.60s)',
+      'net.bdew.jeibees.BeesJEIPlugin (0.38s)',
+      'lach_01298.qmd.jei.QMDJEI (0.28s)',
+      'knightminer.tcomplement.plugin.jei.JEIPlugin (0.27s)',
+      'cofh.thermalexpansion.plugins.jei.JEIPluginTE (0.25s)',
+      'crafttweaker.mods.jei.JEIAddonPlugin (0.22s)',
+    ],
+    datasets: [
+      {
+        type: 'bar',
+        data: [1.32, 1.18, 1.13, 1.02, 0.65, 0.63, 0.6, 0.38, 0.28, 0.27, 0.25, 0.22],
+        backgroundColor: '%230284c7',
+        barThickness: 2,
+      },
+      {
+        type: 'line',
+        data: [1.32, 1.18, 1.13, 1.02, 0.65, 0.63, 0.6, 0.38, 0.28, 0.27, 0.25, 0.22],
+        showLine: false,
+        pointRadius: 5,
+        pointBackgroundColor: '%2338bdf8',
+        pointBorderColor: '%230284c7',
+        pointBorderWidth: 1.5,
+      },
+    ],
+  },
+  options: {
+    indexAxis: 'y',
+    layout: {
+      padding: { right: 16 },
+    },
+    plugins: {
+      legend: { display: false },
+      title: {
+        display: true,
+        text: 'Plugin registration time (s · full class names)',
+        color: '%2394a3b8',
+        font: { size: 11 },
+      },
+    },
+    scales: {
+      x: {
+        beginAtZero: true,
+        grace: '4%25',
+        ticks: {
+          color: '%2394a3b8',
+          font: { size: 11 },
+        },
+        grid: {
+          color: 'rgba(128,128,128,0.22)',
+        },
+      },
+      y: {
+        ticks: {
+          autoSkip: false,
+          color: '%2394a3b8',
+          font: { size: 10 },
+        },
+        grid: { display: false },
+      },
+    },
+  },
+}"/></p>
+
+<br>
+
+## Top Silent Stalls
+
+Top freezes: **9.03s** @10s (Cleanroom mod discovery) · **7.02s** @238s (VF sprite preload) · **6.04s** @223s (CCL block models) · **5.03s** @329s (FML: Bar Finished: Loading Resour…)
+
+<p align="center"><img alt="Silent Stall Spikes" src="https://quickchart.io/chart.png?v=4&w=760&h=240&c={
+  type: 'bar',
+  data: {
+    datasets: [
+      {
+        data: [
+          { x: 10.3, y: 9 },
+          { x: 238.3, y: 7 },
+          { x: 223.4, y: 6 },
+          { x: 328.9, y: 5 },
+          { x: 133.9, y: 4.9 },
+          { x: 109.9, y: 4.6 },
+          { x: 140.5, y: 4.5 },
+          { x: 323.9, y: 4.4 },
+          { x: 94.9, y: 4.2 },
+          { x: 77.2, y: 3.9 },
+        ],
+        backgroundColor: [
+          '%23dc2626',
+          '%23dc2626',
+          '%23ea580c',
+          '%23ea580c',
+          '%23ea580c',
+          '%23ea580c',
+          '%23ea580c',
+          '%23ea580c',
+          '%23ea580c',
+          '%23ea580c',
+        ],
+        barThickness: 5,
+      },
+    ],
+  },
+  options: {
+    plugins: {
+      legend: { display: false },
+      title: {
+        display: true,
+        text: 'Silent stalls across boot timeline (ms precision)',
+        color: '%2394a3b8',
+        font: { size: 11 },
+      },
+    },
+    scales: {
+      x: {
+        type: 'linear',
+        offset: false,
+        min: 0,
+        max: 334,
+        ticks: {
+          color: '%2394a3b8',
+          font: { size: 11 },
+        },
+        grid: {
+          color: 'rgba(128,128,128,0.22)',
+        },
+        title: { display: true, text: 'Boot uptime (s)', color: '%2394a3b8' },
+      },
+      y: {
+        beginAtZero: true,
+        ticks: {
+          color: '%2394a3b8',
+          font: { size: 11 },
+        },
+        grid: {
+          color: 'rgba(128,128,128,0.22)',
+        },
+        title: { display: true, text: 'Pause (s)', color: '%2394a3b8' },
+      },
+    },
+  },
+}"/></p>
+
+<br>
+
+## GC & Heap Pressure
+
+<p align="center"><img alt="GC &amp; Heap Oscilloscope" src="https://quickchart.io/chart.png?v=4&w=760&h=270&c={
+  type: 'bar',
+  data: {
+    datasets: [
+      {
+        type: 'line',
+        label: 'Pre-GC Heap (MB)',
+        yAxisID: 'heap',
+        data: [
+          { x: 2, y: 208 },
+          { x: 3.7, y: 153 },
+          { x: 5.1, y: 159 },
+          { x: 6.9, y: 159 },
+          { x: 8, y: 160 },
+          { x: 9.1, y: 160 },
+          { x: 11.2, y: 164 },
+          { x: 11.7, y: 85 },
+          { x: 13.9, y: 62 },
+          { x: 15.9, y: 189 },
+          { x: 18.1, y: 224 },
+          { x: 18.3, y: 252 },
+          { x: 18.7, y: 322 },
+          { x: 19.9, y: 392 },
+          { x: 23.8, y: 760 },
+          { x: 26.6, y: 1006 },
+          { x: 31.1, y: 1165 },
+          { x: 32.8, y: 1126 },
+          { x: 39.1, y: 1198 },
+          { x: 41.5, y: 1233 },
+          { x: 45.7, y: 1267 },
+          { x: 47.6, y: 1270 },
+          { x: 51.3, y: 1296 },
+          { x: 53.2, y: 1406 },
+          { x: 56.6, y: 1469 },
+          { x: 59.4, y: 1483 },
+          { x: 64, y: 1515 },
+          { x: 64.9, y: 1519 },
+          { x: 79.1, y: 1561 },
+          { x: 81.1, y: 1613 },
+          { x: 83.1, y: 1727 },
+          { x: 90.7, y: 1769 },
+          { x: 96.6, y: 1767 },
+          { x: 102.9, y: 1853 },
+          { x: 108, y: 1843 },
+          { x: 112, y: 1977 },
+          { x: 116.1, y: 2003 },
+          { x: 120.5, y: 2006 },
+          { x: 125.3, y: 2050 },
+          { x: 126.5, y: 2050 },
+          { x: 135.5, y: 2117 },
+          { x: 141.8, y: 3398 },
+          { x: 151.5, y: 3280 },
+          { x: 163.2, y: 3282 },
+          { x: 171.8, y: 3283 },
+          { x: 177, y: 3290 },
+          { x: 193.8, y: 3380 },
+          { x: 198.1, y: 3598 },
+          { x: 203.5, y: 3616 },
+          { x: 216.3, y: 3661 },
+          { x: 225.4, y: 3684 },
+          { x: 237, y: 4436 },
+          { x: 248.5, y: 4458 },
+          { x: 256.6, y: 4522 },
+          { x: 273.9, y: 4682 },
+          { x: 282.1, y: 4784 },
+          { x: 290, y: 4822 },
+          { x: 307.8, y: 4906 },
+          { x: 312.5, y: 4864 },
+          { x: 334.3, y: 4864 },
+        ],
+        borderColor: '%232563eb',
+        backgroundColor: 'rgba(37,99,235,0.16)',
+        borderWidth: 1.5,
+        pointRadius: 0,
+        fill: true,
+        tension: 0,
+      },
+      {
+        type: 'line',
+        label: 'Post-GC Heap (MB)',
+        yAxisID: 'heap',
+        data: [
+          { x: 2, y: 17 },
+          { x: 3.7, y: 15 },
+          { x: 5.1, y: 16 },
+          { x: 6.9, y: 15 },
+          { x: 8, y: 16 },
+          { x: 9.1, y: 16 },
+          { x: 11.2, y: 19 },
+          { x: 11.7, y: 21 },
+          { x: 13.9, y: 45 },
+          { x: 15.9, y: 83 },
+          { x: 18.1, y: 196 },
+          { x: 18.3, y: 254 },
+          { x: 18.7, y: 314 },
+          { x: 19.9, y: 389 },
+          { x: 23.8, y: 438 },
+          { x: 26.6, y: 460 },
+          { x: 31.1, y: 582 },
+          { x: 32.8, y: 653 },
+          { x: 39.1, y: 668 },
+          { x: 41.5, y: 663 },
+          { x: 45.7, y: 710 },
+          { x: 47.6, y: 775 },
+          { x: 51.3, y: 878 },
+          { x: 53.2, y: 892 },
+          { x: 56.6, y: 920 },
+          { x: 59.4, y: 942 },
+          { x: 64, y: 983 },
+          { x: 64.9, y: 991 },
+          { x: 79.1, y: 1053 },
+          { x: 81.1, y: 1083 },
+          { x: 83.1, y: 1094 },
+          { x: 90.7, y: 1143 },
+          { x: 96.6, y: 1173 },
+          { x: 102.9, y: 1215 },
+          { x: 108, y: 1249 },
+          { x: 112, y: 1254 },
+          { x: 116.1, y: 1284 },
+          { x: 120.5, y: 1292 },
+          { x: 125.3, y: 1334 },
+          { x: 126.5, y: 1325 },
+          { x: 135.5, y: 1364 },
+          { x: 141.8, y: 1373 },
+          { x: 151.5, y: 1386 },
+          { x: 163.2, y: 1397 },
+          { x: 171.8, y: 1458 },
+          { x: 177, y: 1477 },
+          { x: 193.8, y: 1614 },
+          { x: 198.1, y: 1640 },
+          { x: 203.5, y: 1707 },
+          { x: 216.3, y: 1840 },
+          { x: 225.4, y: 1927 },
+          { x: 237, y: 2268 },
+          { x: 248.5, y: 2250 },
+          { x: 256.6, y: 2329 },
+          { x: 273.9, y: 2376 },
+          { x: 282.1, y: 2446 },
+          { x: 290, y: 2492 },
+          { x: 307.8, y: 3832 },
+          { x: 312.5, y: 2614 },
+          { x: 334.3, y: 3956 },
+        ],
+        borderColor: '%2316a34a',
+        borderWidth: 1.5,
+        pointRadius: 0,
+        fill: false,
+        tension: 0,
+      },
+      {
+        type: 'bar',
+        label: 'STW Pause (ms)',
+        yAxisID: 'pause',
+        data: [
+          { x: 2, y: 6.2 },
+          { x: 3.7, y: 6.2 },
+          { x: 5.1, y: 4.9 },
+          { x: 6.9, y: 4 },
+          { x: 8, y: 3.8 },
+          { x: 9.1, y: 4.4 },
+          { x: 11.2, y: 3.3 },
+          { x: 11.7, y: 4.1 },
+          { x: 13.9, y: 11.3 },
+          { x: 15.9, y: 9.8 },
+          { x: 18.1, y: 48.2 },
+          { x: 18.3, y: 34.7 },
+          { x: 18.7, y: 28.2 },
+          { x: 19.9, y: 10.3 },
+          { x: 23.8, y: 22.8 },
+          { x: 26.6, y: 7 },
+          { x: 31.1, y: 67.9 },
+          { x: 32.8, y: 72.3 },
+          { x: 39.1, y: 20.8 },
+          { x: 41.5, y: 16.7 },
+          { x: 45.7, y: 64.4 },
+          { x: 47.6, y: 94.1 },
+          { x: 51.3, y: 44.1 },
+          { x: 53.2, y: 26.9 },
+          { x: 56.6, y: 11.3 },
+          { x: 59.4, y: 19.8 },
+          { x: 64, y: 19.2 },
+          { x: 64.9, y: 14.3 },
+          { x: 79.1, y: 38.4 },
+          { x: 81.1, y: 30.9 },
+          { x: 83.1, y: 31.7 },
+          { x: 90.7, y: 28.3 },
+          { x: 96.6, y: 35.3 },
+          { x: 102.9, y: 40 },
+          { x: 108, y: 25.2 },
+          { x: 112, y: 36.1 },
+          { x: 116.1, y: 30.9 },
+          { x: 120.5, y: 37.3 },
+          { x: 125.3, y: 41.2 },
+          { x: 126.5, y: 25 },
+          { x: 135.5, y: 45.4 },
+          { x: 141.8, y: 29.7 },
+          { x: 151.5, y: 43.9 },
+          { x: 163.2, y: 63.8 },
+          { x: 171.8, y: 67.6 },
+          { x: 177, y: 87.9 },
+          { x: 193.8, y: 113.1 },
+          { x: 198.1, y: 95.6 },
+          { x: 203.5, y: 133.8 },
+          { x: 216.3, y: 149.2 },
+          { x: 225.4, y: 106.2 },
+          { x: 237, y: 111.4 },
+          { x: 248.5, y: 61.1 },
+          { x: 256.6, y: 113.6 },
+          { x: 273.9, y: 144.5 },
+          { x: 282.1, y: 90.4 },
+          { x: 290, y: 159.6 },
+          { x: 307.8, y: 144.4 },
+          { x: 312.5, y: 159.8 },
+          { x: 334.3, y: 302.7 },
+        ],
+        backgroundColor: 'rgba(220,38,38,0.65)',
+        barThickness: 3,
+      },
+    ],
+  },
+  options: {
+    plugins: {
+      title: {
+        display: true,
+        text: 'G1GC STW: 6.246s (189 pauses, max 302.7ms) · Peak 4906/5120 MB (96%25) · Humongous: 7',
+        color: '%2394a3b8',
+        font: { size: 11 },
+      },
+      legend: {
+        position: 'top',
+        labels: {
+          color: '%2394a3b8',
+          font: { size: 11 },
+          boxWidth: 10,
+        },
+      },
+    },
+    scales: {
+      x: {
+        type: 'linear',
+        offset: false,
+        min: 0,
+        max: 335,
+        ticks: {
+          color: '%2394a3b8',
+          maxTicksLimit: 12,
+          font: { size: 10 },
+        },
+        grid: {
+          color: 'rgba(128,128,128,0.22)',
+        },
+        title: { display: true, text: 'Boot uptime (s)', color: '%2394a3b8' },
+      },
+      heap: {
+        position: 'left',
+        beginAtZero: true,
+        ticks: {
+          color: '%2394a3b8',
+          font: { size: 11 },
+        },
+        grid: {
+          color: 'rgba(128,128,128,0.22)',
+        },
+      },
+      pause: {
+        position: 'right',
+        beginAtZero: true,
+        ticks: {
+          color: '%23ef4444',
+          font: { size: 11 },
+        },
+        grid: { drawOnChartArea: false },
+      },
+    },
+  },
+}"/></p>

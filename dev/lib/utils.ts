@@ -9,7 +9,7 @@
 /* =============================================
 =                Variables                    =
 ============================================= */
-import { execSync } from 'node:child_process'
+import { execFileSync, execSync } from 'node:child_process'
 import { mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { basename, dirname } from 'node:path'
 import process from 'node:process'
@@ -331,7 +331,8 @@ export function naturalSort(a: string, b: string): number {
 
 export function isPathHasChanged(pPath: string): boolean {
   try {
-    return !!execSync(`git diff HEAD ${pPath}`).toString().trim()
+    execFileSync('git', ['diff', '--quiet', 'HEAD', '--', pPath], { stdio: 'ignore' })
+    return false
   }
   catch {
     return true

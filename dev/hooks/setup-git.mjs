@@ -12,8 +12,39 @@
  */
 
 import { execFileSync } from 'node:child_process'
-import { copyFileSync, existsSync, writeFileSync } from 'node:fs'
+import { existsSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import process from 'node:process'
+
+function writeFileIfChanged(dest, content) {
+  const next = Buffer.isBuffer(content) ? content : Buffer.from(content, 'utf8')
+  try {
+    if (readFileSync(dest).equals(next)) return
+  }
+  catch { /* missing */ }
+  const tmp = `${dest}.${process.pid}.tmp`
+  writeFileSync(tmp, next)
+  try {
+    renameSync(tmp, dest)
+  }
+  catch (err) {
+    rmSync(tmp, { force: true })
+    throw err
+  }
+}
+
+function readLocalConfig() {
+  const map = new Map()
+  try {
+    const out = execFileSync('git', ['config', '--local', '--list', '--null'], { encoding: 'utf8' })
+    for (const entry of out.split('\0')) {
+      const idx = entry.indexOf('\n')
+      if (idx > 0) map.set(entry.slice(0, idx).toLowerCase(), entry.slice(idx + 1))
+    }
+  }
+  catch { /* empty */ }
+  return map
+}
 
 if (existsSync('.git')) {
   const commonDir = resolve(
@@ -23,9 +54,9 @@ if (existsSync('.git')) {
   const launcherPath = resolve(commonDir, 'e2ee-filter-launcher.mjs').replace(/\\/g, '/')
   const templatePath = resolve(commonDir, 'e2ee-commit-template').replace(/\\/g, '/')
 
-  copyFileSync('dev/hooks/git-filter-process.mjs', fallbackPath)
-  copyFileSync('.gitmessage', templatePath)
-  writeFileSync(launcherPath, [
+  writeFileIfChanged(fallbackPath, readFileSync('dev/hooks/git-filter-process.mjs'))
+  writeFileIfChanged(templatePath, readFileSync('.gitmessage'))
+  writeFileIfChanged(launcherPath, [
     'import { existsSync } from \'node:fs\'',
     'import { resolve } from \'node:path\'',
     'import { pathToFileURL } from \'node:url\'',
@@ -36,12 +67,16 @@ if (existsSync('.git')) {
     '',
   ].join('\n'))
 
+  const currentConfig = readLocalConfig()
   const settings = [
     ['core.hooksPath', '.githooks'],
     ['commit.template', templatePath],
     ['filter.e2ee.process', `node "${launcherPath}"`],
     ['filter.e2ee.required', 'true'],
+    ['diff.autoRefreshIndex', 'false'],
   ]
-  for (const [key, value] of settings)
-    execFileSync('git', ['config', '--local', key, value], { stdio: 'inherit' })
+  for (const [key, value] of settings) {
+    if (currentConfig.get(key.toLowerCase()) !== value)
+      execFileSync('git', ['config', '--local', key, value], { stdio: 'inherit' })
+  }
 }

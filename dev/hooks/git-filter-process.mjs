@@ -226,6 +226,7 @@ function cleanRelauncher(text) {
   }
   setProp('javaPath', '""')
   setProp('clearCleanroomFolder', 'true')
+  setProp('args', '"-XX:+UseCompactObjectHeaders"')
   // `jq -j ... | tr -d '\r'`: 2-space pretty-printed, no trailing newline, no CR.
   return formatJsonRaw(root).replace(/\r/g, '')
 }
@@ -277,6 +278,9 @@ export function applyFilter(command, pathname, buf) {
       .split('\n')
       .map(line => line.replace(/#... ... .*$/, ''))
       .join('\n')
+    // Keep the splash screen enabled in the repo even when a dev profile disables it locally.
+    if (normalizedPath === 'config/splash.properties')
+      return Buffer.from(out.replace(/^enabled=(?:true|false)$/m, 'enabled=true'), 'utf8')
     return Buffer.from(out, 'utf8')
   }
 
@@ -289,7 +293,7 @@ export function applyFilter(command, pathname, buf) {
   if (normalizedPath === 'config/ice_and_fire.cfg') {
     const out = text
       .split('\n')
-      .map(line => line.replace(/2.1474836E9/, '2.14748365E9'))
+      .map(line => line.replace(/2\.1474836E9/, '2.14748365E9'))
       .join('\n')
     return Buffer.from(out, 'utf8')
   }
@@ -329,14 +333,42 @@ function encodePktLine(payload) {
   return Buffer.concat([Buffer.from(lenHex, 'ascii'), data])
 }
 
-function writePkt(stream, payload) {
-  stream.write(encodePktLine(payload))
+async function writeChunk(stream, chunk) {
+  if (stream.destroyed || stream.writableEnded || stream.errored) return false
+  if (stream.write(chunk)) return true
+  if (stream.destroyed || stream.writableEnded || stream.errored) return false
+  return await new Promise((resolve) => {
+    const cleanup = () => {
+      stream.off('drain', onDrain)
+      stream.off('close', onAbort)
+      stream.off('error', onAbort)
+      stream.off('finish', onAbort)
+    }
+    const onDrain = () => {
+      cleanup()
+      resolve(true)
+    }
+    const onAbort = () => {
+      cleanup()
+      resolve(false)
+    }
+    stream.once('drain', onDrain)
+    stream.once('close', onAbort)
+    stream.once('error', onAbort)
+    stream.once('finish', onAbort)
+  })
 }
 
-function writeBufferPackets(stream, buf) {
-  for (let offset = 0; offset < buf.length; offset += PKT_MAX_DATA)
-    writePkt(stream, buf.subarray(offset, Math.min(offset + PKT_MAX_DATA, buf.length)))
-  stream.write(FLUSH_PKT)
+async function writePkt(stream, payload) {
+  return writeChunk(stream, encodePktLine(payload))
+}
+
+async function writeBufferPackets(stream, buf) {
+  for (let offset = 0; offset < buf.length; offset += PKT_MAX_DATA) {
+    if (!await writePkt(stream, buf.subarray(offset, Math.min(offset + PKT_MAX_DATA, buf.length))))
+      return false
+  }
+  return writeChunk(stream, FLUSH_PKT)
 }
 
 function createPacketReader(stream) {
@@ -360,6 +392,10 @@ function createPacketReader(stream) {
     wake()
   })
   stream.on('end', () => {
+    ended = true
+    wake()
+  })
+  stream.on('close', () => {
     ended = true
     wake()
   })
@@ -427,7 +463,7 @@ export async function runServer() {
   const reader = createPacketReader(process.stdin)
   const out = process.stdout
   out.on('error', (err) => {
-    if (err?.code === 'EPIPE') process.exit(0)
+    if (err?.code === 'EPIPE' || err?.code === 'EOF' || err?.code === 'ECONNRESET') process.exit(0)
     throw err
   })
 
@@ -437,44 +473,49 @@ export async function runServer() {
     process.exit(1)
   }
 
-  writePkt(out, 'git-filter-server\n')
-  writePkt(out, 'version=2\n')
-  out.write(FLUSH_PKT)
+  try {
+    if (!await writePkt(out, 'git-filter-server\n')) return
+    if (!await writePkt(out, 'version=2\n')) return
+    if (!await writeChunk(out, FLUSH_PKT)) return
 
-  const caps = await reader.readHeaders()
-  if (!caps) process.exit(1)
+    const caps = await reader.readHeaders()
+    if (!caps) process.exit(1)
 
-  if (caps.includes('capability=clean')) writePkt(out, 'capability=clean\n')
-  if (caps.includes('capability=smudge')) writePkt(out, 'capability=smudge\n')
-  out.write(FLUSH_PKT)
+    if (caps.includes('capability=clean') && !await writePkt(out, 'capability=clean\n')) return
+    if (caps.includes('capability=smudge') && !await writePkt(out, 'capability=smudge\n')) return
+    if (!await writeChunk(out, FLUSH_PKT)) return
 
-  while (true) {
-    const headers = await reader.readHeaders()
-    if (headers === null) break
-    if (!headers.length) continue
+    while (true) {
+      const headers = await reader.readHeaders()
+      if (headers === null) break
+      if (!headers.length) continue
 
-    let command = ''
-    let pathname = ''
-    for (const h of headers) {
-      if (h.startsWith('command=')) command = h.slice(8)
-      else if (h.startsWith('pathname=')) pathname = h.slice(9)
+      let command = ''
+      let pathname = ''
+      for (const h of headers) {
+        if (h.startsWith('command=')) command = h.slice(8)
+        else if (h.startsWith('pathname=')) pathname = h.slice(9)
+      }
+
+      const input = await reader.readDataUntilFlush()
+      if (input === null) break
+
+      try {
+        const result = applyFilter(command, pathname, input)
+        if (!await writePkt(out, 'status=success\n')) break
+        if (!await writeChunk(out, FLUSH_PKT)) break
+        if (!await writeBufferPackets(out, result)) break
+        if (!await writeChunk(out, FLUSH_PKT)) break
+      }
+      catch (err) {
+        process.stderr.write(`git-filter-process: failed ${command} on ${pathname}: ${err?.message ?? err}\n`)
+        if (!await writePkt(out, 'status=error\n')) break
+        if (!await writeChunk(out, FLUSH_PKT)) break
+      }
     }
-
-    const input = await reader.readDataUntilFlush()
-    if (input === null) break
-
-    try {
-      const result = applyFilter(command, pathname, input)
-      writePkt(out, 'status=success\n')
-      out.write(FLUSH_PKT)
-      writeBufferPackets(out, result)
-      out.write(FLUSH_PKT)
-    }
-    catch (err) {
-      process.stderr.write(`git-filter-process: failed ${command} on ${pathname}: ${err?.message ?? err}\n`)
-      writePkt(out, 'status=error\n')
-      out.write(FLUSH_PKT)
-    }
+  }
+  finally {
+    process.stdin.destroy()
   }
 }
 
