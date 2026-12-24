@@ -84,7 +84,11 @@ for dimFrom, dimFromData in scripts.do.portal_spread.recipes.spread.stateRecipes
       for inp, outs in recipeMap {
         if (isNull(outs)) continue;
 
-        if (!isItemListSame(outs, outputs) || inp has input) continue;
+        if (!isItemListSame(outs, outputs)) continue;
+        if (inp has input) {
+          merged = true;
+          break;
+        }
 
         // Replace inputs
         recipeMap[inp] = null;
