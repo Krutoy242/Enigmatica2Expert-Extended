@@ -2,6 +2,8 @@
 #loader mixin
 
 import native.net.minecraft.util.ResourceLocation;
+import native.net.minecraftforge.oredict.OreDictionary;
+import native.crafttweaker.mc1120.oredict.MCOreDictEntry;
 import mixin.CallbackInfoReturnable;
 
 /*
@@ -95,5 +97,34 @@ zenClass MixinRecipeToCommandString {
   function fixRecipeQuotes(cir as CallbackInfoReturnable) as void {
     val original = cir.getReturnValue() as string;
     cir.setReturnValue(original.replace('("', "('").replace('", ', "', "));
+  }
+}
+
+// Cache OreDictionary.getOreNames() inside MCOreDictEntry.getFromIngredient()
+// so CraftTweaker doesn't allocate a fresh ~10k String[] per formatted recipe
+// ingredient (400/426 JFR alloc samples).
+zenClass OreDictNamesCache {
+  static lastSize as int = -1;
+  static cached as string[] = [] as string[];
+}
+
+#mixin { targets: 'crafttweaker.mc1120.oredict.MCOreDictEntry' }
+zenClass MixinMCOreDictEntryGetOreNames {
+  #mixin Static
+  #mixin Redirect
+  #{
+  #  method: 'getFromIngredient(Lnet/minecraftforge/oredict/OreIngredient;)Lcrafttweaker/mc1120/oredict/MCOreDictEntry;',
+  #  at: {
+  #    value: 'INVOKE',
+  #    target: 'Lnet/minecraftforge/oredict/OreDictionary;getOreNames()[Ljava/lang/String;'
+  #  }
+  #}
+  function getCachedOreNames() as string[] {
+    val curSize = MCOreDictEntry.getOredictContents().length;
+    if (curSize != OreDictNamesCache.lastSize) {
+      OreDictNamesCache.cached = OreDictionary.getOreNames();
+      OreDictNamesCache.lastSize = curSize;
+    }
+    return OreDictNamesCache.cached;
   }
 }
