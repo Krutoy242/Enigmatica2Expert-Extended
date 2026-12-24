@@ -25,6 +25,10 @@ config/sampler.ini
 !structures
 
 # Mods to ignore
+mods/CraftPresence-*
+mods/SmoothFont-*
+mods/TickCentral-*
+mods/LagGoggles-*
 mods/Extended Item Information*
 mods/Satako*
 mods/probe-*
@@ -50,7 +54,7 @@ mods/ProbeZS-*
 mods/Caliper-*
 mods/infinityeditor-*
 mods/*packcompanion-*
-# Developer-only: owner's pathfinding mod, never ships (needs loliasm remapper off locally)
+# Developer-only: owner's pathfinding mod, never ships
 mods/baritone-*
 /shaderpacks
 ComplementaryUnbound_*

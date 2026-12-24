@@ -345,6 +345,10 @@ Some screenshots of new worldgen:
 
 - [**Dynamic Surroundings**](https://www.curseforge.com/minecraft/mc-mods/dynamic-surroundings)+[**OreLib**](https://www.curseforge.com/minecraft/mc-mods/orelib) - better sounds and environmental, but increasing load time and lower FPS a bit
 
+- [**CraftPresence**](https://www.curseforge.com/minecraft/mc-mods/craftpresence) - Discord Rich Presence integration (removed by default to save RAM, classes, and RPC timeouts)
+
+- [**Smooth Font**](https://www.curseforge.com/minecraft/mc-mods/smooth-font) - smoother font rendering (removed by default to save ~35 MB RAM and extra resource reloads)
+
 ### Shaders
 
 - Optifine must be installed.
