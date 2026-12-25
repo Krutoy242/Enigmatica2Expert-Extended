@@ -286,7 +286,7 @@ In order to create a new Skyblock world, you need:
 
 - Loading time ~4 minutes
 - First load could take 10+ minutes to create cache
-- Recommended RAM: `6Gb`
+- Recommended RAM: `5Gb`
 
 <td><img src="https://i.imgur.com/LFR4L2h.png" alt="More info about load time" width=250></td>
 
