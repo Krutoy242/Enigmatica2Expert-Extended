@@ -34,7 +34,7 @@ function checkAcquireBlock(
   state as IBlockState,
   position as IBlockPos
 ) as void {
-  if (player.world.remote || isNull(player) || isNull(state?.block)) return;
+  if (isNull(player?.world) || player.world.remote || isNull(state?.block)) return;
   val blockDef = state.block.definition;
   if (isNull(blockDef) || isNull(blockDefRegistry[evtName]) || isNull(blockDefRegistry[evtName][blockDef])) return;
 
@@ -48,12 +48,12 @@ function checkAcquireBlock(
 ////////////////////////////////////////////////////////////////////////////////////////////
 
 events.register(function (e as crafttweaker.event.PlayerCraftedEvent) {
-  if (isNull(e.player.world) || e.player.world.remote || isNull(e.output)) return;
+  if (isNull(e.player?.world) || e.player.world.remote || isNull(e.output)) return;
   checkAcquire('craft', e.player, e.output);
 });
 
 events.register(function (e as crafttweaker.event.PlayerTickEvent) {
-  if (e.player.world.remote || e.phase != 'END') return;
+  if (e.phase != 'END' || isNull(e.player?.world) || e.player.world.remote) return;
 
   if (e.player.world.worldInfo.worldTotalTime % 10 == 0 && !isNull(e.player.native.openContainer)) {
     checkContainer(e.player, toString(e.player.native.openContainer));
@@ -81,7 +81,7 @@ function onLook(player as IPlayer) as void {
 }
 
 events.register(function (e as crafttweaker.event.PlayerOpenContainerEvent) {
-  if (isNull(e.player.world) || e.player.world.remote) return;
+  if (isNull(e.player?.world) || e.player.world.remote) return;
 
   val serialized = e.container as string;
   utils.log('~~opened container: ' ~ serialized);
@@ -96,12 +96,12 @@ function checkContainer(player as IPlayer, containerSerialized as string) as voi
 }
 
 events.register(function (e as crafttweaker.event.PlayerPickupItemEvent) {
-  if (isNull(e.player.world) || e.player.world.remote || isNull(e.item) || isNull(e.item.item)) return;
+  if (isNull(e.player?.world) || e.player.world.remote || isNull(e.item?.item)) return;
   checkAcquire('pickup', e.player, e.item.item);
 });
 
 events.register(function (e as crafttweaker.event.PlayerRightClickItemEvent) {
-  if (isNull(e.player.world) || e.player.world.remote || isNull(e.item)) return;
+  if (isNull(e.player?.world) || e.player.world.remote || isNull(e.item)) return;
   checkAcquire('use', e.player, e.item);
 });
 
