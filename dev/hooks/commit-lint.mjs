@@ -48,7 +48,7 @@ const HEADER_RE = /^(?<type>[a-z]+)(?:\((?<scope>[^()]+)\))?(?<breaking>!)?: (?<
 const EMOJI_RE = /^\p{Extended_Pictographic}(?:[\uFE0F\u{1F3FB}-\u{1F3FF}]|\u200D\p{Extended_Pictographic}\uFE0F?)*/u
 
 /** Messages git writes itself, or that a rebase replays — never ours to judge. */
-const GENERATED_RE = /^(?:Merge\b|Revert "|fixup!|squash!|amend!|Bumps\b)/
+const GENERATED_RE = /^(?:Merge\b|Revert "|(?:fixup|squash|amend|reword)! \S|Bumps\b)/
 
 /** Subjects so generic that the changelog line would tell a player nothing. */
 const VAGUE_RE = /^(?:update|updates|fix|fixes|fixed|change|changes|changed|misc|stuff|wip|tweak|tweaks|cleanup|refactor|small fix(?:es)?|minor fix(?:es)?|various)\.?$/i

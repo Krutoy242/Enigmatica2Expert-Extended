@@ -11,6 +11,7 @@
 
 import { readFileSync } from 'node:fs'
 import process from 'node:process'
+import { checkUnpushedDuplicate, isGitOperationInProgress } from './commit-dup.mjs'
 import { lintCommit, stripComments } from './commit-lint.mjs'
 
 // VS Code shows hook output in a plain text pane, where escape codes would be
@@ -43,9 +44,22 @@ async function main() {
 
   if (skipped) process.exit(0)
 
-  const message = stripComments(raw)
-  for (const problem of await iconProblems(message))
-    warnings.push(iconWarning(problem))
+  const hasLintErrors = errors.length > 0
+  if (!hasLintErrors && !isGitOperationInProgress()) {
+    const message = stripComments(raw)
+    const subject = message.split('\n')[0] ?? ''
+    const [dup, icons] = await Promise.all([
+      checkUnpushedDuplicate(subject),
+      iconProblems(message),
+    ])
+    if (dup) {
+      errors.push(duplicateError(dup))
+    }
+    else {
+      for (const problem of icons)
+        warnings.push(iconWarning(problem))
+    }
+  }
 
   for (const warning of warnings)
     console.error(`${YELLOW}!${OFF} ${warning}`)
@@ -60,7 +74,8 @@ async function main() {
   for (const error of errors)
     console.error(`${RED}✖${OFF} ${error}`)
 
-  console.error(`
+  if (hasLintErrors) {
+    console.error(`
 ${BOLD}This line becomes a CHANGELOG bullet that players read.${OFF}
   ${DIM}<type>(<scope>): <emoji><what changed>${OFF}
 
@@ -71,13 +86,16 @@ ${BOLD}This line becomes a CHANGELOG bullet that players read.${OFF}
   ${DIM}scope is optional · emoji is not · item names go in [brackets]
   Bypass once with:  git commit --no-verify${OFF}
 `)
+  }
+  else {
+    console.error(`\n  ${DIM}Bypass once with:  git commit --no-verify${OFF}\n`)
+  }
 
   process.exit(1)
 }
 
-/** Only runs when the message actually names something, and skipped during rebase. */
+/** Only runs when the message actually names an item in `[brackets]`. */
 async function iconProblems(message) {
-  if (process.env.GIT_REFLOG_ACTION?.startsWith('rebase')) return []
   if (!message.includes('[')) return []
   try {
     const { unresolvedIcons } = await import('./commit-icons.mjs')
@@ -86,6 +104,20 @@ async function iconProblems(message) {
   catch {
     return []
   }
+}
+
+/** Tell the author (or agent) the exact `fixup!` subject and SHA to use. */
+function duplicateError({ target, count, matchesHead }) {
+  const extra = count > 1 ? ` (+${count - 1} more unpushed with the same subject)` : ''
+  const lines = [
+    `An unpushed commit already uses this subject: ${target.hash} ${target.subject}${extra}`,
+    '    Use a fixup commit instead:',
+    `      fixup! ${target.subject}`,
+    `      git commit --fixup=${target.hash}`,
+  ]
+  if (matchesHead)
+    lines.push('    If you are amending HEAD, run: git commit --amend --no-verify')
+  return lines.join('\n')
 }
 
 /** An ambiguous name is worth more than a complaint: show what to write instead. */

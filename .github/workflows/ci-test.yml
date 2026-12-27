@@ -5,11 +5,11 @@ on:
     branches: [master]
     paths:
       - '.github/**'
-      - 'dev/hooks/commit-lint*'
+      - 'dev/hooks/commit-*'
   pull_request:
     paths:
       - '.github/**'
-      - 'dev/hooks/commit-lint*'
+      - 'dev/hooks/commit-*'
 
 permissions: {}
 
