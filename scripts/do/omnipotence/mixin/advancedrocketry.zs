@@ -9,10 +9,11 @@ import native.net.silentchaos512.scalinghealth.utils.SHPlayerDataHandler;
 zenClass MixinAtmosphereNeedsSuit {
   #mixin Inject { method: 'isImmune', at: { value: 'HEAD' }, cancellable: true }
   function omnipotentBreathAnywhere(entity as EntityLivingBase, cir as mixin.CallbackInfoReturnable) as void {
-    if (entity instanceof EntityPlayer
-            && SHPlayerDataHandler.get(entity as EntityPlayer).difficulty >= 1000.0
-    ) {
-      cir.setReturnValue(true);
+    if (entity instanceof EntityPlayer) {
+      val data = SHPlayerDataHandler.get(entity as EntityPlayer);
+      if (!isNull(data) && data.difficulty >= 1000.0) {
+        cir.setReturnValue(true);
+      }
     }
   }
 }

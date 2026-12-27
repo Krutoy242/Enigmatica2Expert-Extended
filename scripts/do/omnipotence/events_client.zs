@@ -1,5 +1,6 @@
 #sideonly client
 #reloadable
+#priority -100
 #modloaded zenutils
 
 import crafttweaker.event.PlayerTickEvent;
@@ -8,9 +9,8 @@ import native.net.minecraft.client.Minecraft.minecraft.gameSettings;
 val op as scripts.do.omnipotence.op.Op = scripts.do.omnipotence.op.op;
 
 events.register(function (e as PlayerTickEvent) {
-  if (e.phase != 'END' || !e.player.world.remote) return;
-
   val player = e.player;
+  if (e.phase != 'END' || isNull(player?.world) || !player.world.remote) return;
 
   if (!op.isPlayerOmnipotent(player)) return;
 

@@ -1,4 +1,5 @@
 #reloadable
+#priority -100
 #modloaded zenutils
 
 import crafttweaker.event.PlayerTickEvent;
@@ -9,9 +10,10 @@ val op as scripts.do.omnipotence.op.Op = scripts.do.omnipotence.op.op;
 
 events.register(function (e as PlayerTickEvent) {
   if (e.phase != 'END') return;
-  if (e.player.world.worldInfo.worldTotalTime % 10 != 0) return;
-
   val player = e.player;
+  if (isNull(player?.world) || player.world.remote) return;
+  if (player.world.worldInfo.worldTotalTime % 10 != 0) return;
+
   if (op.isPendingOmnipotentce(player))
     op.grant(player);
   else if (op.isPlayerOmnipotent(player))
@@ -20,7 +22,7 @@ events.register(function (e as PlayerTickEvent) {
 
 events.register(function (e as PlayerCloneEvent) {
   val player = e.player;
-  if (isNull(player?.world) || !op.isPlayerOmnipotent(player)) return;
+  if (isNull(player?.world) || player.world.remote || !op.isPlayerOmnipotent(player)) return;
   op.applyAttributes(player);
 });
 

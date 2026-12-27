@@ -18,5 +18,5 @@ function remAttribute(player as IPlayer, id as string, uuid as string) as void {
 }
 
 function grantAdvancement(player as IPlayer, id as string) as void {
-  server.commandManager.executeCommandSilent(server, '/advancement grant @p only ' ~ id);
+  server.commandManager.executeCommandSilent(server, '/advancement grant ' ~ player.name ~ ' only ' ~ id);
 }

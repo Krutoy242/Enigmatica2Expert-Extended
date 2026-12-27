@@ -13,45 +13,75 @@ zenClass Op {
   zenConstructor() {}
 
   var onGrantList as [function(IPlayer)void] = [] as [function(IPlayer)void];
-  function onGrant(fnc as function(IPlayer)void) as void { onGrantList += fnc; }
+  function onGrant(fnc as function(IPlayer)void) as void {
+    val next = [] as [function(IPlayer)void];
+    for existing in onGrantList { next.add(existing); }
+    next.add(fnc);
+    onGrantList = next;
+  }
 
   var onTickList as [function(IPlayer)void] = [] as [function(IPlayer)void];
-  function onTick(fnc as function(IPlayer)void) as void { onTickList += fnc; }
+  function onTick(fnc as function(IPlayer)void) as void {
+    val next = [] as [function(IPlayer)void];
+    for existing in onTickList { next.add(existing); }
+    next.add(fnc);
+    onTickList = next;
+  }
 
   var onRevokeList as [function(IPlayer)void] = [] as [function(IPlayer)void];
-  function onRevoke(fnc as function(IPlayer)void) as void { onRevokeList += fnc; }
+  function onRevoke(fnc as function(IPlayer)void) as void {
+    val next = [] as [function(IPlayer)void];
+    for existing in onRevokeList { next.add(existing); }
+    next.add(fnc);
+    onRevokeList = next;
+  }
 
   var isOmnipotentList as [function(IPlayer)bool] = [] as [function(IPlayer)bool];
-  function isOmnipotent(fnc as function(IPlayer)bool) as void { isOmnipotentList += fnc; }
+  function isOmnipotent(fnc as function(IPlayer)bool) as void {
+    val next = [] as [function(IPlayer)bool];
+    for existing in isOmnipotentList { next.add(existing); }
+    next.add(fnc);
+    isOmnipotentList = next;
+  }
 
   function grant(player as IPlayer) as void {
-    for fnc in onGrantList { fnc(player); }
+    if (isNull(player?.world) || player.world.remote) return;
+    val list = onGrantList;
+    for fnc in list { fnc(player); }
     applyAttributes(player);
     effect(player);
   }
 
   function tick(player as IPlayer) as void {
-    for fnc in onTickList { fnc(player); }
+    if (isNull(player?.world) || player.world.remote) return;
+    val list = onTickList;
+    for fnc in list { fnc(player); }
   }
 
   function revoke(player as IPlayer) as void {
-    for fnc in onRevokeList { fnc(player); }
+    if (isNull(player?.world) || player.world.remote) return;
+    val list = onRevokeList;
+    for fnc in list { fnc(player); }
     removeAttributes(player);
   }
 
   function isPlayerOmnipotent(player as IPlayer) as bool {
-    if (isOmnipotentList.length <= 0) return false;
-    for fnc in isOmnipotentList {
+    if (isNull(player)) return false;
+    val list = isOmnipotentList;
+    if (list.length <= 0) return false;
+    for fnc in list {
       if (fnc(player)) return true;
     }
     return false;
   }
 
   function isPendingOmnipotentce(player as IPlayer) as bool {
-    if (isOmnipotentList.length <= 0) return false;
+    if (isNull(player)) return false;
+    val list = isOmnipotentList;
+    if (list.length <= 0) return false;
     var isPass = false;
     var isFail = false;
-    for fnc in isOmnipotentList {
+    for fnc in list {
       if (fnc(player)) isPass = true;
       else isFail = true;
       if (isPass && isFail) return true;
@@ -65,21 +95,38 @@ zenClass Op {
   var attributeVals as [float] = [] as [float];
   var attributeOps as [int] = [] as [int];
   function regAttribute(id as string, uuid as string, value as float, operator as int = 0) as void {
-    attributeIDs.add(id);
-    attributeUUIDs.add(uuid);
-    attributeVals.add(value);
-    attributeOps.add(operator);
+    val nextIDs = [] as [string];
+    for existing in attributeIDs { nextIDs.add(existing); }
+    nextIDs.add(id);
+    val nextUUIDs = [] as [string];
+    for existing in attributeUUIDs { nextUUIDs.add(existing); }
+    nextUUIDs.add(uuid);
+    val nextVals = [] as [float];
+    for existing in attributeVals { nextVals.add(existing); }
+    nextVals.add(value);
+    val nextOps = [] as [int];
+    for existing in attributeOps { nextOps.add(existing); }
+    nextOps.add(operator);
+    attributeUUIDs = nextUUIDs;
+    attributeVals = nextVals;
+    attributeOps = nextOps;
+    attributeIDs = nextIDs;
   }
 
   // Should be called on Player clone event
   function applyAttributes(player as IPlayer) as void {
-    for i, id in attributeIDs {
+    if (isNull(player?.world) || player.world.remote) return;
+    val ids = attributeIDs;
+    val uuids = attributeUUIDs;
+    val vals = attributeVals;
+    val ops = attributeOps;
+    for i, id in ids {
       scripts.do.omnipotence.utils.setAttribute(
         player,
         id,
-        attributeUUIDs[i],
-        attributeVals[i],
-        attributeOps[i]);
+        uuids[i],
+        vals[i],
+        ops[i]);
     }
   }
 
@@ -87,11 +134,14 @@ zenClass Op {
   // Private
   // ///////////////////////////////////////////////////////////////////////////////////////
   function removeAttributes(player as IPlayer) as void {
-    for i, id in attributeIDs {
+    if (isNull(player?.world) || player.world.remote) return;
+    val ids = attributeIDs;
+    val uuids = attributeUUIDs;
+    for i, id in ids {
       scripts.do.omnipotence.utils.remAttribute(
         player,
         id,
-        attributeUUIDs[i]);
+        uuids[i]);
     }
   }
 
@@ -119,7 +169,5 @@ zenClass Op {
           x, y, z, amount, 0.1, 0.1, 0.1, 0.1, 0);
       }
     };
-
-  val prevHasOmnipotence as bool[IPlayer] = {};
 }
 static op as Op = Op();
