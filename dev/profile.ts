@@ -7,7 +7,7 @@
 
 import { spawnSync } from 'node:child_process'
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, unlinkSync, writeFileSync } from 'node:fs'
-import { join, resolve } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import process from 'node:process'
 import { pathToFileURL } from 'node:url'
 import * as YAML from 'yaml'
@@ -44,7 +44,8 @@ const SHADERPACKS_DIR = join(MC_DIR, 'shaderpacks')
 const OPTIONS_FILE = join(MC_DIR, 'options.txt')
 const OPTIONS_OF_FILE = join(MC_DIR, 'optionsof.txt')
 const OPTIONS_SHADERS_FILE = join(MC_DIR, 'optionsshaders.txt')
-const OPTIONS_STATE_FILE = join(MC_DIR, 'logs', '.profile-options-state.json')
+const OPTIONS_STATE_FILE = join(MC_DIR, '.cache', 'profile-options-state.json')
+const LEGACY_OPTIONS_STATE_FILE = join(MC_DIR, 'logs', '.profile-options-state.json')
 const SKIP_PRELAUNCH_FILE = join(MC_DIR, 'logs', '.skip-prelaunch')
 const PRISM_INSTANCES_DIR = process.env.E2EE_PRISM_INSTANCES_DIR ?? 'E:/mc/packs'
 
@@ -188,6 +189,18 @@ function updateLoliasmRemapper(enabled: boolean, dry: boolean): void {
   if (next !== text && !dry) writeFileSync(loliasmPath, next, 'utf8')
 }
 
+function updateOcclusionCullingThreshold(threshold: number, dry: boolean): boolean {
+  const utPath = join(MC_DIR, 'config', 'Universal Tweaks - Bugfixes.cfg')
+  if (!existsSync(utPath)) return false
+  const text = readFileSync(utPath, 'utf8')
+  const re = /I:"Occlusion Culling Threshold"=-?\d+/
+  if (!re.test(text)) return false
+  const target = `I:"Occlusion Culling Threshold"=${threshold}`
+  const next = text.replace(re, target)
+  if (next !== text && !dry) writeFileSync(utPath, next, 'utf8')
+  return true
+}
+
 function escapeRegExp(str: string): string {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 }
@@ -202,15 +215,17 @@ export function compareVersionParts(a: number[], b: number[]): number {
   return 0
 }
 
-export function parseShaderVersion(name: string, family: string): number[] | null {
-  const re = new RegExp(`^${escapeRegExp(family)}[_-]?v?(\\d+(?:\\.\\d+)*)(?:[a-z]\\d*|\\s.*|[_.-].*)?\\.zip$`, 'i')
-  const m = name.match(re)
-  if (!m) {
-    const dirRe = new RegExp(`^${escapeRegExp(family)}[_-]?v?(\\d+(?:\\.\\d+)*)(?:[a-z]\\d*|\\s.*|[_.-].*)?$`, 'i')
-    const dm = name.match(dirRe)
-    if (!dm || name.toLowerCase().endsWith('.txt')) return null
-    return dm[1].split('.').map(n => Number.parseInt(n, 10))
-  }
+export function parseShaderVersion(name: string, family: string, mode: 'zip' | 'dir' | 'any' = 'any'): number[] | null {
+  const lower = name.toLowerCase()
+  if (lower.endsWith('.txt') || /\.(?:bak|old|disabled|tmp)$/i.test(lower)) return null
+  const isZip = lower.endsWith('.zip')
+  if (mode === 'zip' && !isZip) return null
+  if (mode === 'dir' && isZip) return null
+  const stem = isZip ? name.slice(0, -4) : name
+  if (/\.zip(?:\.|$)/i.test(stem)) return null
+  const re = new RegExp(`^${escapeRegExp(family)}[\\s_-]?v?(\\d+(?:\\.\\d+)*)(?:[a-z\\s_.-].*)?$`, 'i')
+  const m = stem.match(re)
+  if (!m) return null
   return m[1].split('.').map(n => Number.parseInt(n, 10))
 }
 
@@ -228,7 +243,7 @@ export function findLatestShaderPack(shaderpacksDir: string, family: string): st
     const isZip = entry.isFile() && entry.name.toLowerCase().endsWith('.zip')
     const isDir = entry.isDirectory()
     if (!isZip && !isDir) continue
-    const parts = parseShaderVersion(entry.name, family)
+    const parts = parseShaderVersion(entry.name, family, isZip ? 'zip' : 'dir')
     if (!parts) continue
     candidates.push({ name: entry.name, parts, isZip })
   }
@@ -242,7 +257,7 @@ export function findLatestShaderPack(shaderpacksDir: string, family: string): st
     const bStem = b.name.replace(/\.zip$/i, '')
     const stemCmp = bStem.localeCompare(aStem, undefined, { numeric: true, sensitivity: 'base' })
     if (stemCmp !== 0) return stemCmp
-    if (a.isZip !== b.isZip) return a.isZip ? -1 : 1
+    if (a.isZip !== b.isZip) return a.isZip ? 1 : -1
     return b.name.localeCompare(a.name, undefined, { numeric: true, sensitivity: 'base' })
   })
   return candidates[0].name
@@ -253,11 +268,11 @@ export function migrateShaderSettings(
   family: string,
   targetPackName: string,
   dry: boolean,
-): { migrated: boolean, source: string | null, target: string } {
+): { migrated: boolean, status: 'migrated' | 'kept' | 'none', source: string | null, target: string } {
   const targetName = `${targetPackName}.txt`
   const targetPath = join(shaderpacksDir, targetName)
   if (existsSync(targetPath) && readFileSync(targetPath, 'utf8').trim().length > 0) {
-    return { migrated: false, source: null, target: targetName }
+    return { migrated: false, status: 'kept', source: null, target: targetName }
   }
   const candidates: Array<{ name: string, parts: number[] }> = []
   for (const entry of readdirSync(shaderpacksDir, { withFileTypes: true })) {
@@ -269,7 +284,7 @@ export function migrateShaderSettings(
     candidates.push({ name: entry.name, parts })
   }
   if (candidates.length === 0) {
-    return { migrated: false, source: null, target: targetName }
+    return { migrated: false, status: 'none', source: null, target: targetName }
   }
   candidates.sort((a, b) => {
     const cmp = compareVersionParts(b.parts, a.parts)
@@ -282,7 +297,7 @@ export function migrateShaderSettings(
   if (!dry) {
     copyFileSync(join(shaderpacksDir, sourceName), targetPath)
   }
-  return { migrated: true, source: sourceName, target: targetName }
+  return { migrated: true, status: 'migrated', source: sourceName, target: targetName }
 }
 
 export function setKvOption(content: string, key: string, value: string | null, separator: ':' | '='): { text: string, previousValue: string | null } {
@@ -341,9 +356,12 @@ export function applyReversibleKvOptions(
 }
 
 function loadOptionsState(): OptionsState {
-  if (!existsSync(OPTIONS_STATE_FILE)) return { options: {}, optionsOf: {} }
+  const statePath = existsSync(OPTIONS_STATE_FILE)
+    ? OPTIONS_STATE_FILE
+    : (existsSync(LEGACY_OPTIONS_STATE_FILE) ? LEGACY_OPTIONS_STATE_FILE : null)
+  if (!statePath) return { options: {}, optionsOf: {} }
   try {
-    const raw = JSON.parse(readFileSync(OPTIONS_STATE_FILE, 'utf8')) as Partial<OptionsState>
+    const raw = JSON.parse(readFileSync(statePath, 'utf8')) as Partial<OptionsState>
     return {
       options: raw.options && typeof raw.options === 'object' ? raw.options : {},
       optionsOf: raw.optionsOf && typeof raw.optionsOf === 'object' ? raw.optionsOf : {},
@@ -359,18 +377,26 @@ function saveOptionsState(state: OptionsState, dry: boolean): void {
   const hasEntries = Object.keys(state.options).length > 0 || Object.keys(state.optionsOf).length > 0
   if (!hasEntries) {
     if (existsSync(OPTIONS_STATE_FILE)) unlinkSync(OPTIONS_STATE_FILE)
+    if (existsSync(LEGACY_OPTIONS_STATE_FILE)) unlinkSync(LEGACY_OPTIONS_STATE_FILE)
     return
   }
-  mkdirSync(join(MC_DIR, 'logs'), { recursive: true })
+  mkdirSync(dirname(OPTIONS_STATE_FILE), { recursive: true })
   writeFileSync(OPTIONS_STATE_FILE, `${JSON.stringify(state, null, 2)}\n`, 'utf8')
+  if (existsSync(LEGACY_OPTIONS_STATE_FILE)) unlinkSync(LEGACY_OPTIONS_STATE_FILE)
 }
 
-function applyProfileOptions(profile: ProfileConfig, dry: boolean): void {
+function applyProfileOptions(profile: ProfileConfig, dry: boolean, resolvedShaderPack?: string): void {
   const state = loadOptionsState()
   const nextState: OptionsState = { options: { ...state.options }, optionsOf: { ...state.optionsOf } }
 
   if (existsSync(OPTIONS_FILE) || profile.options || Object.keys(state.options).length > 0) {
     const current = existsSync(OPTIONS_FILE) ? readFileSync(OPTIONS_FILE, 'utf8') : ''
+    if (!profile.options?.renderDistance && !('renderDistance' in state.options)) {
+      const rdMatch = current.match(/^renderDistance:(\d+)$/m)
+      if (rdMatch && Number.parseInt(rdMatch[1], 10) > 32) {
+        process.stderr.write(`warn: options.txt has renderDistance:${rdMatch[1]} with no saved override state; lower it manually if launching a low-RAM profile\n`)
+      }
+    }
     const res = applyReversibleKvOptions(current, profile.options, state.options, ':')
     nextState.options = res.saved
     if (res.text !== current) {
@@ -392,14 +418,17 @@ function applyProfileOptions(profile: ProfileConfig, dry: boolean): void {
   saveOptionsState(nextState, dry)
 
   if (profile.shader) {
-    const latest = findLatestShaderPack(SHADERPACKS_DIR, profile.shader.family)
+    const latest = resolvedShaderPack ?? findLatestShaderPack(SHADERPACKS_DIR, profile.shader.family)
     if (profile.shader.migrateSettings) {
       const mig = migrateShaderSettings(SHADERPACKS_DIR, profile.shader.family, latest, dry)
-      if (mig.migrated) {
+      if (mig.status === 'migrated') {
         console.log(`  Shader settings migrated: ${mig.source} -> ${mig.target}`)
       }
-      else {
+      else if (mig.status === 'kept') {
         console.log(`  Shader settings kept: ${mig.target}`)
+      }
+      else {
+        console.log(`  Shader settings: none found (shader defaults will apply for ${mig.target})`)
       }
     }
     const currentShaders = existsSync(OPTIONS_SHADERS_FILE) ? readFileSync(OPTIONS_SHADERS_FILE, 'utf8') : ''
@@ -512,11 +541,26 @@ function main(): void {
   applyPatterns(extraEnable, true)
   applyPatterns(extraDisable, false)
 
+  // Pre-validate external preconditions before stopping MC or mutating any files.
+  const resolvedShaderPack = profile.shader
+    ? findLatestShaderPack(SHADERPACKS_DIR, profile.shader.family)
+    : undefined
+  if (!noPrism) {
+    const prismCfgPath = join(PRISM_INSTANCES_DIR, profile.prismInstance, 'instance.cfg')
+    if (!existsSync(prismCfgPath)) {
+      throw new Error(`PrismLauncher instance config not found: ${prismCfgPath}`)
+    }
+  }
+
   console.log(`${dry ? '[DRY] ' : ''}Switching to profile "${profileName}" (${profile.description})`)
 
   if (restart && !dry) {
     // Stop any running client before renaming locked jars on Windows.
-    spawnSync('pnpm', ['reducer', 'kill'], { stdio: 'inherit', shell: true })
+    const killRes = spawnSync('pnpm', ['reducer', 'kill'], { stdio: 'inherit', shell: true })
+    if (killRes.error) throw killRes.error
+    if (killRes.status !== 0 && killRes.status !== null) {
+      process.stderr.write(`warn: "pnpm reducer kill" exited with status ${killRes.status}; proceeding anyway\n`)
+    }
   }
 
   const changes: string[] = []
@@ -545,8 +589,19 @@ function main(): void {
   updateLoliasmRemapper(!baritoneEnabled, dry)
   console.log(`  LoliASM optimizeFMLRemapper: ${!baritoneEnabled} (${baritoneEnabled ? 'disabled for baritone' : 'enabled'})`)
 
+  // Disable vanilla/OptiFine VisGraph occlusion culling only in `shaders` to prevent chunk holes;
+  // git clean filter keeps 256 in the repo for all other profiles and releases.
+  const occlusionThreshold = profileName === 'shaders' ? 4097 : 256
+  const occlusionUpdated = updateOcclusionCullingThreshold(occlusionThreshold, dry)
+  if (occlusionUpdated) {
+    console.log(`  UT Occlusion Culling Threshold: ${occlusionThreshold} (${profileName === 'shaders' ? 'disabled for shaders' : 'default'})`)
+  }
+  else {
+    process.stderr.write('warn: UT "Occlusion Culling Threshold" entry not found in config/Universal Tweaks - Bugfixes.cfg\n')
+  }
+
   const minRamMb = Math.min(profile.minRamMb, maxRamMb)
-  applyProfileOptions(profile, dry)
+  applyProfileOptions(profile, dry, resolvedShaderPack)
   if (profile.relauncher) {
     // Pass explicit -Xmx in relauncher.json only when overriding (or dev-perf),
     // because cleanroom-relauncher can ignore Prism's MaxMemAlloc.

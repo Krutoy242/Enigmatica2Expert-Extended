@@ -18,11 +18,23 @@ describe('shader version discovery', () => {
     assert.deepEqual(parseShaderVersion('BSL_v10.1.1.zip', 'BSL'), [10, 1, 1])
     assert.deepEqual(parseShaderVersion('BSL_v10.1.1a.zip', 'BSL'), [10, 1, 1])
     assert.deepEqual(parseShaderVersion('BSL_v10.1.1 (best).zip', 'BSL'), [10, 1, 1])
+    assert.deepEqual(parseShaderVersion('BSL_v10.1.1a (custom).zip', 'BSL'), [10, 1, 1])
+    assert.deepEqual(parseShaderVersion('BSL_v10.1.1rc1.zip', 'BSL'), [10, 1, 1])
+    assert.deepEqual(parseShaderVersion('BSL_v10.1.1rc1-fix.zip', 'BSL'), [10, 1, 1])
+    assert.deepEqual(parseShaderVersion('BSL_v10.1.1rc1.2.zip', 'BSL'), [10, 1, 1])
+    assert.deepEqual(parseShaderVersion('BSL_v8.2.09p1_edited.zip', 'BSL'), [8, 2, 9])
+    assert.deepEqual(parseShaderVersion('BSL v10.1.1.zip', 'BSL'), [10, 1, 1])
     assert.deepEqual(parseShaderVersion('BSL_v10.1.1_rev.2', 'BSL'), [10, 1, 1])
     assert.deepEqual(parseShaderVersion('BSL_v8.2.09.zip', 'BSL'), [8, 2, 9])
     assert.deepEqual(parseShaderVersion('BSL_v10.2', 'BSL'), [10, 2])
     assert.equal(parseShaderVersion('__rzi_0.708', 'BSL'), null)
     assert.equal(parseShaderVersion('BSL_v10.1.1.zip.txt', 'BSL'), null)
+    assert.equal(parseShaderVersion('BSL_v10.1.1.zip.bak', 'BSL'), null)
+    assert.equal(parseShaderVersion('BSL_v10.1.1.zip.old', 'BSL'), null)
+    assert.equal(parseShaderVersion('BSL_v10.1.1.disabled', 'BSL'), null)
+    assert.equal(parseShaderVersion('BSL_v10.1.1.zip', 'BSL', 'dir'), null)
+    assert.equal(parseShaderVersion('BSL_v10.1.1', 'BSL', 'zip'), null)
+    assert.equal(parseShaderSettingsVersion('BSL_v10.1.1.zip.bak.txt', 'BSL'), null)
     assert.equal(parseShaderVersion('ComplementaryUnbound_r5.6.1.zip', 'BSL'), null)
     assert.deepEqual(parseShaderSettingsVersion('BSL_v8.2.09.zip.txt', 'BSL'), [8, 2, 9])
     assert.ok(compareVersionParts([10, 1, 1], [8, 2, 9]) > 0)
@@ -62,10 +74,13 @@ describe('shader version discovery', () => {
     }
   })
 
-  it('supports unpacked shaderpack directories', () => {
+  it('supports unpacked shaderpack directories and prefers them over matching zips', () => {
     const dir = mkdtempSync(join(tmpdir(), 'e2ee-shader-dir-'))
     try {
       writeFileSync(join(dir, 'BSL_v10.1.1.zip'), 'zip')
+      mkdirSync(join(dir, 'BSL_v10.1.1.zip.old'))
+      mkdirSync(join(dir, 'BSL_v10.1.1'))
+      assert.equal(findLatestShaderPack(dir, 'BSL'), 'BSL_v10.1.1')
       mkdirSync(join(dir, 'BSL_v10.2.0'))
       assert.equal(findLatestShaderPack(dir, 'BSL'), 'BSL_v10.2.0')
     }
@@ -95,11 +110,13 @@ describe('shader settings migration', () => {
 
       const dryRes = migrateShaderSettings(dir, 'BSL', 'BSL_v10.2.0.zip', true)
       assert.equal(dryRes.migrated, true)
+      assert.equal(dryRes.status, 'migrated')
       assert.equal(dryRes.source, 'BSL_v10.1.1.zip.txt')
       assert.throws(() => readFileSync(join(dir, 'BSL_v10.2.0.zip.txt'), 'utf8'))
 
       const realRes = migrateShaderSettings(dir, 'BSL', 'BSL_v10.2.0.zip', false)
       assert.equal(realRes.migrated, true)
+      assert.equal(realRes.status, 'migrated')
       assert.equal(readFileSync(join(dir, 'BSL_v10.2.0.zip.txt'), 'utf8'), v10Content)
     }
     finally {
@@ -114,7 +131,22 @@ describe('shader settings migration', () => {
       writeFileSync(join(dir, 'BSL_v10.1.1.zip.txt'), 'DOF=true\n')
       const res = migrateShaderSettings(dir, 'BSL', 'BSL_v10.1.1.zip', false)
       assert.equal(res.migrated, false)
+      assert.equal(res.status, 'kept')
       assert.equal(readFileSync(join(dir, 'BSL_v10.1.1.zip.txt'), 'utf8'), 'DOF=true\n')
+    }
+    finally {
+      rmSync(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('ignores backup settings files and reports status none when nothing can migrate', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'e2ee-migrate-none-'))
+    try {
+      writeFileSync(join(dir, 'BSL_v10.1.1.zip.bak.txt'), 'DOF=false\n')
+      const res = migrateShaderSettings(dir, 'BSL', 'BSL_v10.2.0.zip', false)
+      assert.equal(res.migrated, false)
+      assert.equal(res.status, 'none')
+      assert.equal(res.source, null)
     }
     finally {
       rmSync(dir, { recursive: true, force: true })

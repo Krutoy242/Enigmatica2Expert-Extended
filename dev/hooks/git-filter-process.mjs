@@ -321,6 +321,12 @@ export function applyFilter(command, pathname, buf) {
     return Buffer.from(out, 'utf8')
   }
 
+  if (normalizedPath === 'config/Universal Tweaks - Bugfixes.cfg') {
+    // Keep the shaders-only VisGraph occlusion culling override local: store 256 in the repo.
+    const out = text.replace(/I:"Occlusion Culling Threshold"=-?\d+/, 'I:"Occlusion Culling Threshold"=256')
+    return Buffer.from(out, 'utf8')
+  }
+
   if (SERVERSIDE_CFG_PATHS.has(normalizedPath))
     return Buffer.from(text.replace(SERVERSIDE_CFG_RE, ''), 'utf8')
 
