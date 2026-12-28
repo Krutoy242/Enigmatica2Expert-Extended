@@ -237,7 +237,8 @@ function cleanEnderIo(text) {
     .map(line => line
       .replace(/\r$/, '')
       .replace(/S:optifineConfirmed=.*/, 'S:optifineConfirmed=0')
-      .replace(/default: \[I@[a-f0-9]*\]$/, 'default: [I@00000000]'))
+      .replace(/(Infinity Powder making be allowed\?[^\n]*default: )(?:\[I@[a-f0-9]*\]|\[0\])\]?$/, '$1[0]]')
+      .replace(/(# Should the JEI recipe button in the machine GUIs use the vanilla icon\? \[default: )(?:true|false)(\])$/, '$1true$2'))
     .join('\n')
 }
 

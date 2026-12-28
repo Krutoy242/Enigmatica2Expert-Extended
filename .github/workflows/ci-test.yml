@@ -6,10 +6,12 @@ on:
     paths:
       - '.github/**'
       - 'dev/hooks/commit-*'
+      - 'dev/hooks/git-filter-process.*'
   pull_request:
     paths:
       - '.github/**'
       - 'dev/hooks/commit-*'
+      - 'dev/hooks/git-filter-process.*'
 
 permissions: {}
 
@@ -35,3 +37,6 @@ jobs:
 
       - name: 🧪 Run unit tests
         run: pnpm --dir .github/ci --reporter=default run test
+
+      - name: 🧪 Run git filter tests
+        run: node --test dev/hooks/git-filter-process.test.mjs

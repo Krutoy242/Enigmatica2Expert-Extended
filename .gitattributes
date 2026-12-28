@@ -28,7 +28,7 @@ config/crash_assistant/**/*.json filter=e2ee
 # ℹ️ Blank out machine-local Relauncher settings (JDK path, dev-only flag).
 config/relauncher.json filter=e2ee
 
-# ℹ️ Remove random values that change on every load.
+# ℹ️ Normalize volatile values that change across loads or mod versions.
 config/enderio/enderio.cfg filter=e2ee
 
 # ℹ️ Keep the dev-only Baritone workaround local: store remapper=true, run with false.
