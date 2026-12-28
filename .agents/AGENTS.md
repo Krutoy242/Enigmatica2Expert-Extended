@@ -32,3 +32,4 @@ See skills/perf/SKILL.md
 - **`dev-perf`**: Profiling & benchmarking by agents.
 - **`prod`**: Player release.
 - **`prod-perf`**: Lag-debugging variant for players/admins.
+- **`shaders`**: Heavy screenshot profile (OptiFine + latest BSL, RD 64, 9G, direct Cleanroom).

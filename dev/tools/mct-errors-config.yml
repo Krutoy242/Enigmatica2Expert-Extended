@@ -250,6 +250,8 @@ ignore:
           - /Method overwrite conflict for getRenderBoundingBox in mixins.bugfixes.blocks.banner.json:UTBannerBoundingBoxMixin from mod \w+, previously written by meldexun.renderlib.mixin.MixinTileEntityBanner. Skipping method./
           # Dev-only: Baritone is dev-only and not shipped in release; CleanMix safely skips VintageFix's duplicate overwrite.
           - 'Method overwrite conflict for hashCode in mixins.vintagefix.json:blockstates.FastMapStateHolderMixin from mod vintagefix, previously written by baritone.launch.mixins.MixinStateImplementation. Skipping method.'
+          # BetterBiomeBlend takes priority over VintageFix's biome color allocation overwrite; CleanMix safely skips it.
+          - 'Method overwrite conflict for func_180285_a in mixins.vintagefix.json:allocation_rate.MixinBiomeColorHelper from mod vintagefix, previously written by fionathemortal.betterbiomeblend.mixin.MixinBiomeColorHelper. Skipping method.'
           # Developers usually lazy to add refmaps
           - Reference map '*' for * could not be read. If this is a development environment you can ignore this message
       # REAuth complaining about JAVA version
@@ -555,6 +557,11 @@ ignore:
           - /.OptiFine. Shaders. Block not found for name./
           - /.OptiFine. Shaders. Item not found./
           - /.OptiFine. Shaders. Property not found./
+          - '/.OptiFine. Unknown macro value: MCBL_DISTANCE/'
+          - '/.OptiFine. .Shaders. Invalid option: (MCBL_RANDOM|FOG_DISTANCE_LOD), key: screen\./'
+      - /net\.optifine\.Log/:
+          - '/.OptiFine. \(Reflector\) More than one method found: net\.minecraftforge\.common\.ForgeHooks\.onLivingSetAttackTarget/'
+          - '/.OptiFine. \(Reflector\)  - public static .* net\.minecraftforge\.common\.ForgeHooks\.onLivingSetAttackTarget\(/'
       - /net.optifine.shaders.SMCLog/:
           - /.Shaders. net.optifine.expr.ParseException. Model variable not found./
       - /biomesoplenty/:
@@ -576,6 +583,14 @@ ignore:
           - Skipping unavailable recipe catalyst of type net.minecraft.item.ItemStack
 
   - ERROR:
+      # LoliASM logs at ERROR when auto-disabling onDemandAnimatedTextures under OptiFine.
+      - LoliASM:
+          - "Optifine is installed. onDemandAnimatedTextures won't be activated as Optifine already has Smart Animations."
+      # LagGoggles is disabled in default/dev/prod profiles (only enabled in prod-perf),
+      # so ScalingGUIsCustomScales.json entries for its GUIs log CNFE outside prod-perf.
+      - scalingguis:
+          - "Unknown class 'com.github.terminatornl.laggoggles.client.gui.GuiScanResultsWorld'*"
+          - "Unknown class 'com.github.terminatornl.laggoggles.client.gui.GuiFPSResults'*"
       - Mekanism:
           - 'Invalid BasicBlock. type: 1, meta: *'
       - /(jei|Had.?Enough.?Items)/:

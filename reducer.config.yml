@@ -119,8 +119,13 @@ profiles:
       - baritone-standalone-forge
       - zenrecipereloading
       - ProbeZS
+      - Nothirium
+      - naughthirium
+      - dynviewdist
     disable:
       - cleanroom-relauncher
+      - OptiFine
+      - EntityCulling
       - CraftPresence
       - SmoothFont
       - TickCentral
@@ -143,7 +148,12 @@ profiles:
       - e2ee-agent
       - CustomLoadingScreen
       - CrashAssistant
+      - Nothirium
+      - naughthirium
+      - dynviewdist
     disable:
+      - OptiFine
+      - EntityCulling
       - CraftPresence
       - SmoothFont
       - TickCentral
@@ -166,7 +176,12 @@ profiles:
       - cleanroom-relauncher
       - CustomLoadingScreen
       - CrashAssistant
+      - Nothirium
+      - naughthirium
+      - dynviewdist
     disable:
+      - OptiFine
+      - EntityCulling
       - CraftPresence
       - SmoothFont
       - TickCentral
@@ -192,13 +207,81 @@ profiles:
       - CrashAssistant
       - TickCentral
       - LagGoggles
+      - Nothirium
+      - naughthirium
+      - dynviewdist
     disable:
+      - OptiFine
+      - EntityCulling
       - CraftPresence
       - SmoothFont
       - e2ee-agent
       - baritone-standalone-forge
       - zenrecipereloading
       - ProbeZS
+      - IconExporter
+      - JEIExporter
+      - tellme
+      - packcompanion
+  shaders:
+    description: Heavy screenshot profile (OptiFine + latest BSL, RD 64, 9G, direct Cleanroom)
+    prismInstance: E2EE-shaders
+    relauncher: false
+    minRamMb: 2048
+    maxRamMb: 9216
+    jvmArgs: '-XX:+UseG1GC -XX:+UseCompactObjectHeaders -XX:MaxGCPauseMillis=50 -XX:MinHeapFreeRatio=15 -XX:MaxHeapFreeRatio=30 -XX:SoftRefLRUPolicyMSPerMB=1'
+    options:
+      renderDistance: '64'
+    optionsOf:
+      ofFastRender: 'false'
+      ofAaLevel: '0'
+      ofLagometer: 'false'
+      ofSmoothWorld: 'false'
+      ofAnimatedWater: '0'
+      ofAnimatedLava: '0'
+      ofAnimatedFire: 'true'
+      ofAnimatedPortal: 'true'
+      ofAnimatedRedstone: 'true'
+      ofAnimatedExplosion: 'true'
+      ofAnimatedFlame: 'true'
+      ofAnimatedSmoke: 'true'
+      ofVoidParticles: 'true'
+      ofWaterParticles: 'true'
+      ofPortalParticles: 'true'
+      ofPotionParticles: 'true'
+      ofFireworkParticles: 'true'
+      ofDrippingWaterLava: 'true'
+      ofAnimatedTerrain: 'true'
+      ofAnimatedTextures: 'true'
+      ofRainSplash: 'true'
+      ofLazyChunkLoading: 'false'
+      ofRenderRegions: 'false'
+      ofChunkUpdates: '5'
+      ofChunkUpdatesDynamic: 'true'
+      ofSmartAnimations: 'false'
+      ofConnectedTextures: '3' # Off: avoids Cleanroom #596 missing textures with OptiFine CTM
+      ofFastMath: 'false'
+    shader:
+      family: BSL
+      migrateSettings: true
+    enable:
+      - OptiFine
+      - e2ee-agent
+    disable:
+      - cleanroom-relauncher
+      - Nothirium
+      - naughthirium
+      - dynviewdist
+      - EntityCulling
+      - baritone-standalone-forge
+      - zenrecipereloading
+      - ProbeZS
+      - CraftPresence
+      - SmoothFont
+      - TickCentral
+      - LagGoggles
+      - CustomLoadingScreen
+      - CrashAssistant
       - IconExporter
       - JEIExporter
       - tellme
