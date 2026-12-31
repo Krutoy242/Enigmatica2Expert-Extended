@@ -1,27 +1,18 @@
 /**
- * Ask `mc-icons` whether the `[Item Name]`s in a commit message can be turned
- * into icons, and report the ones that cannot — with the exact text that would
- * fix them.
+ * Ask the globally installed `mc-icons` CLI whether `[Item Name]`s in a commit
+ * message can be turned into icons, and report the ones that cannot — with the
+ * exact text that would fix them.
  *
- * `dev/make_pack.ts` iconifies `CHANGELOG-latest.md` at release time, and every
- * ambiguous name stops that run for a manual pick. Doing the same check here
- * moves the problem to the moment the name is typed, when the author still
- * remembers which mod they meant.
- *
- * mc-icons is used as a library, not as a CLI: no process spawn, no temp file,
- * and a name that already exists is answered in single-digit milliseconds.
- *
- * Never fatal: if mc-icons is missing (any machine but the maintainer's, and
- * CI) the check quietly reports nothing.
+ * Never fatal: if `mc-icons` is missing (any machine without it, and CI) the
+ * check quietly reports nothing.
  */
 
-import { loadIcons } from '../tools/mc-icons.mjs'
+import { spawn } from 'node:child_process'
+import process from 'node:process'
 
 /** How many ways to spell one name we are willing to print. */
 const MAX_HINTS = 4
-
-/** `[Item Name] (mod)` — but not a markdown link `[text](url)`. Mirrors mc-icons' own regex. */
-const BRACKET_RE = /\[(?<capture>[^[\]\n]{2,60})\](?!\()(?<tail>\s+\((?<option>[^)\n]+)\))?/g
+const TIMEOUT_MS = 10_000
 
 /**
  * @typedef {object} IconProblem
@@ -35,45 +26,52 @@ const BRACKET_RE = /\[(?<capture>[^[\]\n]{2,60})\](?!\()(?<tail>\s+\((?<option>[
  * @param {string} message Commit message, comments already stripped.
  * @returns {Promise<IconProblem[]>} References mc-icons could not resolve on its own.
  */
-export async function unresolvedIcons(message) {
-  const queries = extractQueries(message)
-  if (!queries.length) return []
-
-  const icons = await loadIcons({ maxCandidates: MAX_HINTS })
-  if (!icons) return []
-
-  const problems = []
-
-  for (const query of queries) {
-    const res = await icons.resolve(query)
-    if (res.status === 'resolved') continue
-    const ambiguous = res.status === 'ambiguous'
-    // `via: 'fuzzy'` means nothing matched and these are the nearest names — a
-    // "did you mean", not a list of what the name could mean.
-    const guessed = ambiguous && res.via === 'fuzzy'
-    problems.push({
-      query,
-      hints: ambiguous ? res.candidates.map(icons.describe) : [],
-      total: ambiguous && !guessed ? res.total : 0,
-      guessed,
+export function unresolvedIcons(message) {
+  return new Promise((resolve) => {
+    const args = ['--check', '--json', '--modpack=e2ee', '--treshold=2', `--max-candidates=${MAX_HINTS}`]
+    const child = process.platform === 'win32'
+      ? spawn(`mc-icons ${args.join(' ')}`, { shell: true, windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] })
+      : spawn('mc-icons', args, { stdio: ['pipe', 'pipe', 'ignore'] })
+    let out = ''
+    let settled = false
+    let timer
+    const finish = (problems) => {
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      resolve(problems)
+    }
+    timer = setTimeout(() => {
+      if (process.platform === 'win32' && child.pid) {
+        spawn('taskkill', ['/pid', String(child.pid), '/t', '/f'], { stdio: 'ignore', windowsHide: true }).unref()
+      }
+      else {
+        child.kill()
+      }
+      child.stdin.destroy()
+      child.stdout.destroy()
+      child.unref()
+      finish([])
+    }, TIMEOUT_MS)
+    child.stdout.setEncoding('utf8')
+    child.stdout.on('data', (chunk) => {
+      out += chunk
     })
-  }
-
-  return problems
-}
-
-/**
- * Every item reference in the message, its `(option)` included — dropping that
- * would report `[Scanner] (EU2)` as ambiguous when it is the very fix suggested.
- */
-function extractQueries(message) {
-  const queries = new Set()
-  for (const { groups } of message.matchAll(BRACKET_RE)) {
-    const capture = groups.capture.trim()
-    // Issue refs, versions, bare numbers and markdown's own brackets — a task
-    // list `[x]`, a `[!WARNING]` alert — are never item names.
-    if (!capture || /^(?:[\d.\s#v]+|x|!\w+)$/i.test(capture)) continue
-    queries.add(`[${capture}]${groups.tail ?? ''}`)
-  }
-  return [...queries]
+    child.on('error', () => finish([]))
+    child.on('close', (code) => {
+      if (code !== 0 && !out.trimStart().startsWith('{')) {
+        finish([])
+        return
+      }
+      try {
+        const parsed = JSON.parse(out)
+        finish(Array.isArray(parsed?.problems) ? parsed.problems : [])
+      }
+      catch {
+        finish([])
+      }
+    })
+    child.stdin.on('error', () => {})
+    child.stdin.end(message)
+  })
 }

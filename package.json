@@ -84,7 +84,6 @@
     "lint-staged": "^17.7.1",
     "listr2": "^9.0.5",
     "log-update": "^8.0.0",
-    "mc-benchmark": "^2.2.1",
     "pathe": "^2.0.3",
     "picomatch": "^4.0.4",
     "prismarine-nbt": "^2.8.0",

@@ -34,7 +34,6 @@ import { DEVONLY_IGNORE, loadReleaseSnapshots, manifestMismatches, MCINSTANCE, r
 import { manageSFTP } from './build/sftp.js'
 import { applyFilter } from './hooks/git-filter-process.mjs'
 import { generateChangelog } from './tools/changelog/changelog.js'
-import { ICON_CLI, iconifyFile } from './tools/mc-icons.mjs'
 
 const { existsSync } = fs
 
@@ -194,23 +193,14 @@ async function runChangelog(release: Release) {
   p.note('Iconify changelog and prepare files to git add', '📝')
   const fullChangelog = await fs.readFile(PATHS.changelogLatest, 'utf8')
   const modsSectionIdx = fullChangelog.indexOf('\n## Mods changes')
-  if (modsSectionIdx === -1) {
-    const { replaced, problems } = await iconifyFile(PATHS.changelogLatest)
-    p.log.step(`Item names turned into icons: ${replaced}`)
-    if (problems.length)
-      await $tty`node ${ICON_CLI} ${PATHS.changelogLatest}`
+  const modsPart = modsSectionIdx === -1 ? '' : fullChangelog.slice(modsSectionIdx)
+  if (modsPart)
+    await fs.writeFile(PATHS.changelogLatest, fullChangelog.slice(0, modsSectionIdx), 'utf8')
+  try {
+    await $tty`mc-icons ${PATHS.changelogLatest} --modpack=e2ee --treshold=2 --no-short`
   }
-  else {
-    const headerPart = fullChangelog.slice(0, modsSectionIdx)
-    const modsPart = fullChangelog.slice(modsSectionIdx)
-    await fs.writeFile(PATHS.changelogLatest, headerPart, 'utf8')
-    try {
-      const { replaced, problems } = await iconifyFile(PATHS.changelogLatest)
-      p.log.step(`Item names turned into icons: ${replaced}`)
-      if (problems.length)
-        await $tty`node ${ICON_CLI} ${PATHS.changelogLatest}`
-    }
-    finally {
+  finally {
+    if (modsPart) {
       const iconifiedHeader = await fs.readFile(PATHS.changelogLatest, 'utf8')
       await fs.writeFile(PATHS.changelogLatest, `${iconifiedHeader}${modsPart}`, 'utf8')
     }

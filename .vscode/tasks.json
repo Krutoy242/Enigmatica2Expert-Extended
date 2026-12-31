@@ -6,12 +6,11 @@
     {
       "label": "mc-icons",
       "type": "shell",
-      "command": "node",
+      "command": "mc-icons",
       "args": [
-        "${env:MC_ICONS}/build/cli.js",
-        "\"${relativeFile}\"",
+        "${relativeFile}",
         "--modpack=e2ee",
-        "--treshold=1",
+        "--treshold=2",
         "--no-short"
       ],
       "problemMatcher": []

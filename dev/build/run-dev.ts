@@ -11,8 +11,8 @@
 import type { ListrTask } from 'listr2'
 import type { Buffer } from 'node:buffer'
 import { spawn } from 'node:child_process'
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
+import { accessSync, constants, readFileSync, statSync } from 'node:fs'
+import { delimiter, join, resolve } from 'node:path'
 import process from 'node:process'
 import { Listr } from 'listr2'
 import { isDirectRun } from './build_utils.js'
@@ -52,6 +52,27 @@ export function buildDevTaskCommand(script: string): string {
   return `pnpm --silent run ${script}`
 }
 
+function hasCommandOnPath(cmd: string): boolean {
+  const dirs = (process.env.PATH ?? '')
+    .split(delimiter)
+    .map(d => d.trim().replace(/^"|"$/g, ''))
+    .filter(Boolean)
+  const exts = process.platform === 'win32'
+    ? (process.env.PATHEXT ?? '.CMD;.EXE;.BAT;.COM').split(';').filter(Boolean)
+    : ['']
+  return dirs.some(dir => exts.some((ext) => {
+    const candidate = join(dir, `${cmd}${ext}`)
+    try {
+      if (!statSync(candidate).isFile()) return false
+      if (process.platform !== 'win32') accessSync(candidate, constants.X_OK)
+      return true
+    }
+    catch {
+      return false
+    }
+  }))
+}
+
 async function main() {
   const pkg = JSON.parse(
     readFileSync(resolve(process.cwd(), 'package.json'), 'utf8')
@@ -76,6 +97,10 @@ async function main() {
   if (!ctCheck.isHealthy) {
     for (const s of CT_LOG_SCRIPTS) skipped.add(s)
     console.warn(`warn: crafttweaker.log is unhealthy (${ctCheck.reasons.join('; ')}) — skipping ${[...CT_LOG_SCRIPTS].join(', ')}.`)
+  }
+  if (!skipped.has('dev:benchmark') && !hasCommandOnPath('mc-benchmark')) {
+    skipped.add('dev:benchmark')
+    console.warn('warn: mc-benchmark not found on PATH — skipping dev:benchmark (install with: pnpm add -g mc-benchmark).')
   }
 
   const tasks: ListrTask<Ctx>[] = devScripts
