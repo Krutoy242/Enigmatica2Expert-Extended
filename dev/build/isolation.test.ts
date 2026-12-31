@@ -15,6 +15,7 @@ import {
 } from '../make_pack.js'
 import { revertProfileOptions } from '../profile.js'
 import { readDevonlyIgnore } from './devonly.js'
+import { buildDevTaskCommand } from './run-dev.js'
 import { evaluateCraftTweakerLog, evaluateDebugLog, isFullTellmeItems } from './runtime_guard.js'
 
 function git(cwd: string, ...args: string[]) {
@@ -231,5 +232,13 @@ describe('findBlockingDirtyFiles', () => {
       rmSync(dir, { recursive: true, force: true })
       rmSync(sub, { recursive: true, force: true })
     }
+  })
+})
+
+describe('buildDevTaskCommand', () => {
+  it('invokes pnpm with --silent before run so flags are not forwarded to scripts', () => {
+    const cmd = buildDevTaskCommand('dev:modlist')
+    assert.equal(cmd, 'pnpm --silent run dev:modlist')
+    assert.doesNotMatch(cmd, /\bnpm\b/)
   })
 })

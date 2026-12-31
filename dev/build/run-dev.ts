@@ -1,6 +1,5 @@
-/* eslint-disable antfu/no-top-level-await */
 /**
- * @file Runs every `dev:*` npm script in parallel through listr2.
+ * @file Runs every `dev:*` package script in parallel through listr2.
  *
  * Replaces the previous `concurrently` invocation. Listr2 gives us:
  *  - a live, collapsing per-task status line (last stdout/stderr line)
@@ -16,6 +15,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import process from 'node:process'
 import { Listr } from 'listr2'
+import { isDirectRun } from './build_utils.js'
 import { assessBootLog, assessCraftTweakerLog } from './runtime_guard.js'
 
 const DEBUG_LOG_SCRIPTS = new Set(['dev:benchmark', 'dev:errors', 'dev:conflicts', 'dev:jer'])
@@ -47,99 +47,113 @@ function truncate(output: string): string {
   return (hidden > 0 ? [`… ${hidden} earlier lines hidden`, ...kept] : kept).join('\n')
 }
 
-const pkg = JSON.parse(
-  readFileSync(resolve(process.cwd(), 'package.json'), 'utf8')
-) as { scripts: Record<string, string> }
-
-const devScripts = Object.keys(pkg.scripts)
-  .filter(k => k.startsWith('dev:') && k !== 'dev')
-  .sort()
-
-if (devScripts.length === 0) {
-  console.error('No `dev:*` scripts found in package.json')
-  process.exit(1)
+/** Build the package-manager command for a `dev:*` script, keeping `--silent` before `run` so it is never forwarded to the script. */
+export function buildDevTaskCommand(script: string): string {
+  return `pnpm --silent run ${script}`
 }
 
-const bootCheck = assessBootLog()
-const ctCheck = assessCraftTweakerLog()
-const skipped = new Set<string>()
-if (!bootCheck.isFullCleanBoot) {
-  for (const s of DEBUG_LOG_SCRIPTS) skipped.add(s)
-  console.warn(`warn: logs/debug.log is not a full clean boot (${bootCheck.reasons.join('; ')}) — skipping ${[...DEBUG_LOG_SCRIPTS].join(', ')}.`)
-}
-if (!ctCheck.isHealthy) {
-  for (const s of CT_LOG_SCRIPTS) skipped.add(s)
-  console.warn(`warn: crafttweaker.log is unhealthy (${ctCheck.reasons.join('; ')}) — skipping ${[...CT_LOG_SCRIPTS].join(', ')}.`)
-}
+async function main() {
+  const pkg = JSON.parse(
+    readFileSync(resolve(process.cwd(), 'package.json'), 'utf8')
+  ) as { scripts: Record<string, string> }
 
-const tasks: ListrTask<Ctx>[] = devScripts
-  .filter(script => !skipped.has(script))
-  .map((script) => {
-    const title = script.slice('dev:'.length)
-    return {
-      title,
-      task: async (ctx, task) => new Promise<void>((resolve, reject) => {
-        const child = spawn(`npm run ${script} --silent`, {
-          shell: true,
-          stdio: ['ignore', 'pipe', 'pipe'],
-          env  : { ...process.env, FORCE_COLOR: '1' },
-        })
+  const devScripts = Object.keys(pkg.scripts)
+    .filter(k => k.startsWith('dev:') && k !== 'dev')
+    .sort()
 
-        const buffer: string[] = []
-        const onChunk = (chunk: Buffer) => {
-          const text = chunk.toString()
-          buffer.push(text)
-          const lastLine = text
-            .split(/\r?\n/)
-            .map(l => l.trim())
-            .filter(Boolean)
-            .pop()
-          if (lastLine) task.output = clamp(lastLine, MAX_STATUS_CHARS)
-        }
+  if (devScripts.length === 0) {
+    console.error('No `dev:*` scripts found in package.json')
+    process.exit(1)
+  }
 
-        child.stdout?.on('data', onChunk)
-        child.stderr?.on('data', onChunk)
+  const bootCheck = assessBootLog()
+  const ctCheck = assessCraftTweakerLog()
+  const skipped = new Set<string>()
+  if (!bootCheck.isFullCleanBoot) {
+    for (const s of DEBUG_LOG_SCRIPTS) skipped.add(s)
+    console.warn(`warn: logs/debug.log is not a full clean boot (${bootCheck.reasons.join('; ')}) — skipping ${[...DEBUG_LOG_SCRIPTS].join(', ')}.`)
+  }
+  if (!ctCheck.isHealthy) {
+    for (const s of CT_LOG_SCRIPTS) skipped.add(s)
+    console.warn(`warn: crafttweaker.log is unhealthy (${ctCheck.reasons.join('; ')}) — skipping ${[...CT_LOG_SCRIPTS].join(', ')}.`)
+  }
 
-        child.on('error', (err) => {
-          ctx.failures.push({ name: title, code: -1, output: String(err) })
-          reject(err)
-        })
+  const tasks: ListrTask<Ctx>[] = devScripts
+    .filter(script => !skipped.has(script))
+    .map((script) => {
+      const title = script.slice('dev:'.length)
+      return {
+        title,
+        task: async (ctx, task) => new Promise<void>((resolve, reject) => {
+          const child = spawn(buildDevTaskCommand(script), {
+            shell: true,
+            stdio: ['ignore', 'pipe', 'pipe'],
+            env  : { ...process.env, FORCE_COLOR: '1' },
+          })
 
-        child.on('close', (code) => {
-          if (code !== 0) {
-            ctx.failures.push({
-              name  : title,
-              code  : code ?? -1,
-              output: buffer.join('').trim() || '(no output)',
-            })
-            reject(new Error(`exited with code ${code}`))
-            return
+          const buffer: string[] = []
+          const onChunk = (chunk: Buffer) => {
+            const text = chunk.toString()
+            buffer.push(text)
+            const lastLine = text
+              .split(/\r?\n/)
+              .map(l => l.trim())
+              .filter(Boolean)
+              .pop()
+            if (lastLine) task.output = clamp(lastLine, MAX_STATUS_CHARS)
           }
-          resolve()
-        })
-      }),
-    }
+
+          child.stdout?.on('data', onChunk)
+          child.stderr?.on('data', onChunk)
+
+          child.on('error', (err) => {
+            ctx.failures.push({ name: title, code: -1, output: String(err) })
+            reject(err)
+          })
+
+          child.on('close', (code) => {
+            if (code !== 0) {
+              ctx.failures.push({
+                name  : title,
+                code  : code ?? -1,
+                output: buffer.join('').trim() || `(no output — re-run "pnpm run ${script}" to inspect)`,
+              })
+              reject(new Error(`exited with code ${code}`))
+              return
+            }
+            resolve()
+          })
+        }),
+      }
+    })
+
+  const runner = new Listr<Ctx>(tasks, {
+    concurrent     : true,
+    exitOnError    : false,
+    ctx            : { failures: [] },
+    rendererOptions: {
+      collapseErrors  : true,
+      showErrorMessage: false,
+      suffixSkips     : false,
+    },
   })
 
-const runner = new Listr<Ctx>(tasks, {
-  concurrent     : true,
-  exitOnError    : false,
-  ctx            : { failures: [] },
-  rendererOptions: {
-    collapseErrors  : true,
-    showErrorMessage: false,
-    suffixSkips     : false,
-  },
-})
+  const ctx = await runner.run()
 
-const ctx = await runner.run()
-
-if (ctx.failures.length > 0) {
-  console.error('')
-  for (const f of ctx.failures) {
-    console.error(`\n──── ${f.name} (exit ${f.code}) ────`)
-    console.error(truncate(f.output))
+  if (ctx.failures.length > 0) {
+    console.error('')
+    for (const f of ctx.failures) {
+      console.error(`\n──── ${f.name} (exit ${f.code}) ────`)
+      console.error(truncate(f.output))
+    }
+    console.error(`\n${ctx.failures.length} of ${tasks.length} dev tasks failed.`)
+    process.exit(1)
   }
-  console.error(`\n${ctx.failures.length} of ${tasks.length} dev tasks failed.`)
-  process.exit(1)
+}
+
+if (isDirectRun(import.meta.url)) {
+  void main().catch((err) => {
+    console.error(err)
+    process.exit(1)
+  })
 }
