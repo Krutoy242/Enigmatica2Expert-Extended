@@ -37,6 +37,10 @@ config/loliasm.cfg filter=e2ee
 # ℹ️ Keep the shaders-only VisGraph occlusion culling override local: store 256, run with 4097 in shaders.
 config/Universal[[:space:]]Tweaks[[:space:]]-[[:space:]]Bugfixes.cfg filter=e2ee
 
+# ℹ️ Keep interrupted reducer patch-mod bypass and Flare profiling stages local.
+config/forge_early.cfg filter=e2ee
+config/flare/flare.cfg filter=e2ee
+
 # ℹ️ A dedicated server writes these files without the comments of client-only
 # ℹ️ options — drop exactly those comments (add new keys in git-filter-process.mjs).
 config/astralsorcery.cfg filter=e2ee

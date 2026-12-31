@@ -11,12 +11,14 @@ import { consola } from 'consola'
 
 import fast_glob from 'fast-glob'
 
+import { assessBootLog, assessCraftTweakerLog } from '../build/runtime_guard.js'
 import {
   loadJson,
   loadText,
   naturalSort,
   saveText as rawSaveText,
 } from '../lib/utils.js'
+import { loadOptionsState, revertProfileOptions } from '../profile.js'
 
 // Shadow saveText/saveObjAsJson so every write keeps the destination's existing EOL — avoids flooding git diffs.
 function saveText(content: string, filename: string): void {
@@ -54,15 +56,28 @@ export async function init() {
   }
 
   const mdoJson = loadJson('config/MoreDefaultOptions.json') as MDOptions[]
+  const profileOpts = loadOptionsState()
+  const bootCheck = assessBootLog()
+  const isOptiFineBoot = bootCheck.reasons.some(r => r.includes('OptiFine'))
   mdoJson.forEach((o) => {
     const dest = join(moreDefOptsPath, o.sourceFilePath)
 
-    const fileContent = loadText(o.destinationFilePath)
+    const rawContent = loadText(o.destinationFilePath)
+    const fileContent = o.sourceFilePath === 'options.txt'
+      ? revertProfileOptions(rawContent, profileOpts.options, ':')
+      : o.sourceFilePath === 'optionsof.txt'
+        ? revertProfileOptions(rawContent, profileOpts.optionsOf, ':')
+        : rawContent
     const optionsTransformers: Record<string, () => void> = {
       'default': () => saveText(fileContent, dest),
 
-      // Remove config lines
+      // Remove config lines; skip entirely while OptiFine/shaders overrides are active so
+      // OptiFine-mutated keys outside profile state (e.g. ofFastRender/ofAaLevel) do not leak.
       'optionsof.txt': () => {
+        if (Object.keys(profileOpts.optionsOf).length > 0 || isOptiFineBoot) {
+          consola.warn('Skipping optionsof.txt sync: active shaders/OptiFine overrides detected.')
+          return
+        }
         saveText(fileContent
           .replace(rgxOfQuality, ''), dest)
       },
@@ -74,6 +89,10 @@ export async function init() {
       },
 
       'options.txt': () => {
+        if (isOptiFineBoot || !bootCheck.isFullCleanBoot) {
+          consola.warn(`Skipping options.txt sync: logs/debug.log is not a full clean boot (${bootCheck.reasons.join('; ')}).`)
+          return
+        }
         // Merge keys — normalize CRLF so values don't carry stray '\r'
         const normalize = (t: string) => t.replace(/\r\n/g, '\n')
         const entriesArray = normalize(fileContent).split('\n').map(l => l.split(rgxSplitColon) as [string, string])
@@ -194,16 +213,23 @@ export async function init() {
 
   */
 
-  const saveMap: Record<string, string> = {}
-  for (const match of loadText('crafttweaker.log').matchAll(rgxCrafttweakerLog)) {
-    if (match.groups) {
-      const { file, content } = match.groups
-      if (file && content) {
-        saveMap[file] = content
+  const ctCheck = assessCraftTweakerLog()
+  if (!bootCheck.isFullCleanBoot || !ctCheck.isHealthy) {
+    const reasons = [...bootCheck.reasons, ...ctCheck.reasons]
+    consola.warn(`Skipping crafttweaker.log dump pass (${reasons.join('; ')})`)
+  }
+  else {
+    const saveMap: Record<string, string> = {}
+    for (const match of loadText('crafttweaker.log').matchAll(rgxCrafttweakerLog)) {
+      if (match.groups) {
+        const { file, content } = match.groups
+        if (file && content) {
+          saveMap[file] = content
+        }
       }
     }
+    Object.keys(saveMap).forEach(f => saveText(saveMap[f], f))
   }
-  Object.keys(saveMap).forEach(f => saveText(saveMap[f], f))
 
 
   // ###############################################################################

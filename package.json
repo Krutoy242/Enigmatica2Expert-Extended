@@ -36,7 +36,7 @@
     "zsfind": "tsx mc-tools/packages/zsfind/src/cli.ts",
     "prettify": "mctools-format 'scripts/**/*.zs'",
     "prepare": "node dev/hooks/setup-git.mjs",
-    "test": "node --test dev/profile.test.ts dev/hooks/git-filter-process.test.mjs",
+    "test": "node --test dev/profile.test.ts dev/hooks/git-filter-process.test.mjs && tsx --test dev/build/isolation.test.ts",
     "preset": "tsx dev/profile.ts",
     "reducer": "mctools-reducer",
     "server": "mctools-reducer restart --server --detach",

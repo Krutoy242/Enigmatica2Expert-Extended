@@ -15,8 +15,11 @@
 import type { Commit, ParserStreamOptions } from 'conventional-commits-parser'
 import type { ProcessPromise } from 'zx'
 
+import type { Minecraftinstance } from '../mc-tools/packages/curseforge/src/minecraftinstance.js'
 import type { RemoveFilesResult } from './build/build_utils.js'
 
+import { Buffer } from 'node:buffer'
+import { spawnSync } from 'node:child_process'
 import process from 'node:process'
 
 import * as p from '@clack/prompts'
@@ -27,8 +30,9 @@ import { $, fs, glob, retry } from 'zx'
 
 import { RELAUNCHER_CONFIG, SERVER_SETUP_CONFIG, stampServerSetupConfigFile } from './automation/server_config.js'
 import { BUILD_TMP, commitAmend, confirm, DIST_DIR, formatError, formatRemoveResult, getIgnoredFiles, isDirectRun, MODPACK_URL_PLACEHOLDER, removeFiles, REPO, runAllLabeled, SEMVER_RE, SERVER_TMP, showStacks, VERSION_TXT } from './build/build_utils.js'
-import { DEVONLY_IGNORE, loadReleaseSnapshots, manifestMismatches, MCINSTANCE, readDevonlyIgnore, unignoredMods } from './build/devonly.js'
+import { DEVONLY_IGNORE, loadReleaseSnapshots, manifestMismatches, MCINSTANCE, readDevonlyIgnore, releaseAddons, unignoredMods } from './build/devonly.js'
 import { manageSFTP } from './build/sftp.js'
+import { applyFilter } from './hooks/git-filter-process.mjs'
 import { generateChangelog } from './tools/changelog/changelog.js'
 import { ICON_CLI, iconifyFile } from './tools/mc-icons.mjs'
 
@@ -88,12 +92,6 @@ interface Release {
   baseName : string
   zip      : string
   serverZip: string
-}
-
-let cachedDevonlyIgnore: ReturnType<typeof ignore> | undefined
-function getDevonlyIgnore() {
-  cachedDevonlyIgnore ??= ignore().add(readDevonlyIgnore())
-  return cachedDevonlyIgnore
 }
 
 /** Label of the step running right now — an abort message names it instead of leaving a bare error. */
@@ -356,8 +354,20 @@ async function buildZips(release: Release) {
     resolve(tmpOverrides, DEVONLY_IGNORE)
   )
 
+  const invariantProblems = await verifyReleaseInvariants(tmpOverrides)
+  if (invariantProblems.length) {
+    throw new Error(`Release invariant check failed:\n  ${invariantProblems.join('\n  ')}\n`
+      + 'Fix the non-canonical files or re-run `pnpm build` (changelog/cleanup step), commit, and re-tag.')
+  }
+
+  const devonlyText = readDevonlyIgnore(resolve(tmpOverrides, DEVONLY_IGNORE))
   const cleansed = await cleanseClone(tmpOverrides, release)
   p.note(cleansed.removed.length ? formatRemoveResult(cleansed) : 'Nothing to remove', '🧹 ')
+
+  const forbiddenMods = verifyCleansedMods(tmpOverrides, devonlyText)
+  if (forbiddenMods.length) {
+    throw new Error(`Forbidden dev/profile/disabled file(s) survived cleanseClone in mods/:\n  ${forbiddenMods.join('\n  ')}`)
+  }
 
   if (cleansed.failed.length) {
     const details = cleansed.failed.map(({ file, error }) => `${file}: ${error}`).join('\n')
@@ -633,19 +643,63 @@ async function getGitHubRepo(): Promise<string> {
   return REPO
 }
 
-/** Fail loudly if any tracked files (outside `skipWorktree`) have uncommitted changes before tagging. */
+/**
+ * Collect tracked working-tree changes that actually block a release build.
+ * Ignores `skipWorktree` entries, the dev-only `mc-tools` submodule, stat-dirty
+ * clean-filtered configs whose cleaned content matches the index, and tracked
+ * `mods/*.jar` entries temporarily renamed to `.jar.disabled` by `reducer`.
+ */
+export async function findBlockingDirtyFiles(opts: {
+  cwd?         : string
+  skipWorktree?: readonly string[]
+  warn?        : (msg: string) => void
+} = {}): Promise<string[]> {
+  const cwd = opts.cwd ?? process.cwd()
+  const status = spawnSync('git', ['status', '--porcelain=v1', '-z', '--untracked-files=no'], {
+    cwd,
+    encoding : 'utf8',
+    maxBuffer: 16 * 1024 * 1024,
+  })
+  if (status.error || status.status !== 0) {
+    throw new Error(`git status failed (exit ${status.status ?? -1}): ${(status.error?.message ?? status.stderr ?? '').trim()}`)
+  }
+
+  const skip = new Set(opts.skipWorktree ?? PATHS.skipWorktree)
+  const tokens = status.stdout.split('\0').filter(Boolean)
+  const dirty: string[] = []
+
+  for (let i = 0; i < tokens.length; i++) {
+    const entry = tokens[i]
+    const xy = entry.slice(0, 2)
+    const file = entry.slice(3)
+    if (xy[0] === 'R' || xy[0] === 'C') i++
+
+    if (skip.has(file)) continue
+
+    if (file === 'mc-tools' && xy === ' M') {
+      opts.warn?.('Ignoring unstaged mc-tools submodule state (dev-only, excluded from release).')
+      continue
+    }
+
+    if (xy === ' M') {
+      const diff = spawnSync('git', ['diff', '--quiet', '--', file], { cwd })
+      if (!diff.error && diff.status === 0) continue
+    }
+
+    if (xy === ' D' && /^mods\/.+\.jar$/i.test(file) && existsSync(resolve(cwd, `${file}.disabled`))) {
+      opts.warn?.(`Ignoring reducer-disabled tracked mod ${file} (${file}.disabled exists; HEAD still has it).`)
+      continue
+    }
+
+    dirty.push(`${xy} ${file}`)
+  }
+
+  return dirty
+}
+
+/** Fail loudly if any tracked files (outside clean-filtered/dev-only exceptions) have uncommitted changes before tagging. */
 async function assertCleanWorkingTree() {
-  const status = await $q`git status --porcelain --untracked-files=no`.nothrow()
-  if (status.exitCode !== 0) return
-
-  const dirty = status.stdout
-    .split(/\r?\n/)
-    .filter(line => line.length > 3)
-    .filter((line) => {
-      const file = line.slice(3).trim().replace(/^"(.*)"$/, '$1')
-      return !(PATHS.skipWorktree as readonly string[]).includes(file)
-    })
-
+  const dirty = await findBlockingDirtyFiles({ warn: msg => p.log.warn(msg) })
   if (dirty.length) {
     throw new Error(
       `Working tree has uncommitted tracked changes (e.g. from pnpm dev):\n  ${dirty.join('\n  ')}\n`
@@ -756,16 +810,194 @@ async function assertArtifactsExist(paths: string[]) {
   }
 }
 
-/** Drop dev-only mods from the crash-assistant modlist so it matches the shipped `mods/`. */
+const RELEASE_CANONICAL_CONFIGS = [
+  'config/relauncher.json',
+  'config/loliasm.cfg',
+  'config/Universal Tweaks - Bugfixes.cfg',
+  'config/splash.properties',
+  'config/forge_early.cfg',
+  'config/flare/flare.cfg',
+] as const
+
+const MODLOADER_KEY_RE = /\(modloader\)$/i
+const FORBIDDEN_SHIPPED_MOD_RE = /^(?:e2ee-agent|baritone-|OptiFine_)|\.disabled/i
+
+function parseModlistJson(raw: string): Record<string, unknown> {
+  return JSON.parse(raw.replace(/^\uFEFF/, '')) as Record<string, unknown>
+}
+
+/** Build the authoritative set of `.jar` basenames that ship in `mods/`. */
+export function computeExpectedModlistJars(
+  mci: Minecraftinstance,
+  devonlyIgnoreText: string,
+  trackedModPaths: readonly string[]
+): Set<string> {
+  const devonly = ignore().add(devonlyIgnoreText)
+  const expected = new Set<string>()
+
+  for (const addon of releaseAddons(mci, devonlyIgnoreText)) {
+    const fileName = addon.installedFile?.fileName
+    if (fileName && fileName.toLowerCase().endsWith('.jar') && !devonly.ignores(`mods/${fileName}`)) {
+      expected.add(fileName)
+    }
+  }
+
+  for (const relPath of trackedModPaths) {
+    const normalized = relPath.replace(/\\/g, '/')
+    if (!/^mods\/(?:.+\/)?[^/]+\.jar$/i.test(normalized)) continue
+    if (devonly.ignores(normalized)) continue
+    expected.add(normalized.slice(normalized.lastIndexOf('/') + 1))
+  }
+
+  return expected
+}
+
+/**
+ * Reconcile a Crash Assistant modlist against the authoritative shipped jar set:
+ * - preserves `(modloader)` entries
+ * - drops dev-only, agent, or ad-hoc jars not in `expectedJars`
+ * - backfills missing shipped jars from `headModlist` so reduced boots cannot truncate it
+ */
+export function reconcileModlist(
+  live: Record<string, unknown>,
+  head: Record<string, unknown>,
+  expectedJars: ReadonlySet<string>
+): { result: Record<string, unknown>, dropped: string[], backfilled: string[], missing: string[] } {
+  const result: Record<string, unknown> = {}
+  const dropped: string[] = []
+  const backfilled: string[] = []
+  const missing: string[] = []
+
+  for (const [key, value] of Object.entries(live)) {
+    if (MODLOADER_KEY_RE.test(key) || expectedJars.has(key)) {
+      result[key] = value
+    }
+    else {
+      dropped.push(key)
+    }
+  }
+
+  for (const jar of expectedJars) {
+    if (jar in result) continue
+    if (jar in head) {
+      result[jar] = head[jar]
+      backfilled.push(jar)
+    }
+    else {
+      missing.push(jar)
+    }
+  }
+
+  return { result, dropped, backfilled, missing }
+}
+
+async function loadExpectedModlistJars(baseDir = process.cwd()): Promise<Set<string>> {
+  const mci = JSON.parse(await fs.readFile(resolve(baseDir, MCINSTANCE), 'utf8')) as Minecraftinstance
+  const devonlyText = readDevonlyIgnore(resolve(baseDir, DEVONLY_IGNORE))
+  const trackedRes = spawnSync('git', ['ls-files', '--', 'mods/*.jar'], {
+    cwd      : baseDir,
+    encoding : 'utf8',
+    maxBuffer: 16 * 1024 * 1024,
+  })
+  if ((trackedRes.error || trackedRes.status !== 0) && existsSync(resolve(baseDir, '.git'))) {
+    throw new Error(`git ls-files failed (exit ${trackedRes.status ?? -1}): ${(trackedRes.error?.message ?? trackedRes.stderr ?? '').trim()}`)
+  }
+  const tracked = !trackedRes.error && trackedRes.status === 0
+    ? trackedRes.stdout.split(/\r?\n/).map(s => s.trim()).filter(Boolean)
+    : []
+  return computeExpectedModlistJars(mci, devonlyText, tracked)
+}
+
+/** Verify canonical clean-filtered configs and `modlist.json` inside the staged clone before zipping. */
+export async function verifyReleaseInvariants(tmpOverrides: string): Promise<string[]> {
+  const problems: string[] = []
+
+  for (const relPath of RELEASE_CANONICAL_CONFIGS) {
+    const abs = resolve(tmpOverrides, relPath)
+    if (!existsSync(abs)) continue
+    const raw = (await fs.readFile(abs, 'utf8')).replace(/\r\n/g, '\n')
+    const cleaned = applyFilter('clean', relPath, Buffer.from(raw, 'utf8')).toString('utf8')
+    if (raw !== cleaned) {
+      problems.push(`${relPath} contains non-canonical dev/profile/agent overrides`)
+    }
+  }
+
+  const modlistPath = resolve(tmpOverrides, PATHS.modlist)
+  const mciPath = resolve(tmpOverrides, MCINSTANCE)
+  if (existsSync(modlistPath) && existsSync(mciPath)) {
+    const expectedJars = await loadExpectedModlistJars(tmpOverrides)
+    const modlist = parseModlistJson(await fs.readFile(modlistPath, 'utf8'))
+    for (const key of Object.keys(modlist)) {
+      if (!MODLOADER_KEY_RE.test(key) && !expectedJars.has(key)) {
+        problems.push(`${PATHS.modlist} contains non-shipped/dev entry: ${key}`)
+      }
+    }
+    const presentJars = Object.keys(modlist).filter(k => !MODLOADER_KEY_RE.test(k)).length
+    if (expectedJars.size > 0 && presentJars < Math.floor(expectedJars.size * 0.8)) {
+      problems.push(`${PATHS.modlist} looks truncated (${presentJars} jars vs ${expectedJars.size} expected)`)
+    }
+  }
+
+  return problems
+}
+
+function walkRelativeFiles(dir: string, prefix = ''): string[] {
+  const out: string[] = []
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const rel = prefix ? `${prefix}/${entry.name}` : entry.name
+    if (entry.isDirectory()) {
+      out.push(...walkRelativeFiles(resolve(dir, entry.name), rel))
+    }
+    else {
+      out.push(rel)
+    }
+  }
+  return out
+}
+
+/** Fail if any forbidden dev/agent/profile/disabled file survived `cleanseClone` anywhere inside `mods/`. */
+export function verifyCleansedMods(tmpOverrides: string, devonlyIgnoreText?: string): string[] {
+  const modsDir = resolve(tmpOverrides, 'mods')
+  if (!existsSync(modsDir)) return []
+  const devonly = devonlyIgnoreText ? ignore().add(devonlyIgnoreText) : null
+  return walkRelativeFiles(modsDir).filter((rel) => {
+    const name = rel.slice(rel.lastIndexOf('/') + 1)
+    return FORBIDDEN_SHIPPED_MOD_RE.test(name) || (devonly?.ignores(`mods/${rel}`) ?? false)
+  })
+}
+
+/** Reconcile `config/crash_assistant/modlist.json` against the authoritative shipped `mods/`. */
 async function cleanupModlist() {
-  // Crash Assistant writes this file with a UTF-8 BOM, which `JSON.parse` rejects.
-  const raw      = (await fs.readFile(PATHS.modlist, 'utf8')).replace(/^\uFEFF/, '')
-  const modlist  = JSON.parse(raw) as Record<string, unknown>
-  const devonly  = getDevonlyIgnore()
-  const filtered = Object.fromEntries(
-    Object.entries(modlist).filter(([key]) => !devonly.ignores(`mods/${key}`))
-  )
-  await fs.writeFile(PATHS.modlist, JSON.stringify(filtered, null, 2))
+  let live: Record<string, unknown> = {}
+  try {
+    live = parseModlistJson(await fs.readFile(PATHS.modlist, 'utf8'))
+  }
+  catch (err) {
+    p.log.warn(`Could not read/parse live ${PATHS.modlist} (${errMessage(err)}); rebuilding from HEAD.`)
+  }
+  const headRes = spawnSync('git', ['show', `HEAD:${PATHS.modlist}`], {
+    encoding : 'utf8',
+    maxBuffer: 16 * 1024 * 1024,
+  })
+  if (headRes.error) throw headRes.error
+  const headMissing = headRes.status !== 0 && /exists on disk, but not in|does not exist in/i.test(headRes.stderr ?? '')
+  if (headRes.status !== 0 && !headMissing) {
+    throw new Error(`git show HEAD:${PATHS.modlist} failed (exit ${headRes.status ?? -1}): ${(headRes.stderr ?? '').trim()}`)
+  }
+  const head = headRes.status === 0 ? parseModlistJson(headRes.stdout) : {}
+  const expectedJars = await loadExpectedModlistJars()
+  const { result, dropped, backfilled, missing } = reconcileModlist(live, head, expectedJars)
+
+  const keptJars = Object.keys(result).filter(k => !MODLOADER_KEY_RE.test(k)).length
+  if (expectedJars.size > 0 && keptJars < Math.floor(expectedJars.size * 0.8)) {
+    throw new Error(`Refusing to write truncated ${PATHS.modlist} (${keptJars} jars vs ${expectedJars.size} expected).`)
+  }
+
+  if (dropped.length) p.log.info(`Dropped ${dropped.length} non-shipped modlist entry/entries: ${dropped.join(', ')}`)
+  if (backfilled.length) p.log.info(`Backfilled ${backfilled.length} missing modlist entry/entries from HEAD.`)
+  if (missing.length) p.log.warn(`${missing.length} shipped jar(s) missing from both live and HEAD modlist.json: ${missing.join(', ')}`)
+
+  await fs.writeFile(PATHS.modlist, JSON.stringify(result, null, 2))
 }
 
 /** OTG `.bo3` files are huge; comments and blank lines are pure download weight. */

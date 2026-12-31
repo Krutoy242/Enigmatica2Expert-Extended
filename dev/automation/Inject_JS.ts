@@ -33,6 +33,7 @@ import { consola } from 'consola'
 import { getBorderCharacters, table } from 'table'
 import { globSync } from 'tinyglobby'
 
+import { assessBootLog, assessCraftTweakerLog, isFullTellmeItems, isFullTellmeModList } from '../build/runtime_guard.js'
 import { chunk, countBy, groupBy, uniqBy } from '../lib/collection.js'
 import { getExtra } from '../lib/jaopca.js'
 import {
@@ -56,6 +57,7 @@ import {
   isODExist,
   isPurged,
   smelt,
+  tellmeCSV,
 } from '../lib/tellme.js'
 import {
   closest,
@@ -230,6 +232,27 @@ function applyIndent(text: string, indent: string): string {
 ============================================= */
 
 export async function init() {
+  const bootCheck = assessBootLog()
+  if (!bootCheck.isFullCleanBoot) {
+    consola.warn(`Skipping Inject_JS: logs/debug.log is not a full clean boot (${bootCheck.reasons.join('; ')}).`)
+    return
+  }
+  const ctCheck = assessCraftTweakerLog()
+  if (!ctCheck.isHealthy) {
+    consola.warn(`Skipping Inject_JS: crafttweaker.log is unhealthy (${ctCheck.reasons.join('; ')}).`)
+    return
+  }
+  const modList = tellmeCSV('mod-list')
+  if (!isFullTellmeModList(modList.length)) {
+    consola.warn(`Skipping Inject_JS: TellMe mod-list has only ${modList.length} mods.`)
+    return
+  }
+  const itemsCsv = tellmeCSV<{ 'Registry name'?: string }>('items')
+  if (!isFullTellmeItems(itemsCsv)) {
+    consola.warn(`Skipping Inject_JS: TellMe items CSV is incomplete (${itemsCsv.length} rows).`)
+    return
+  }
+
   consola.start('Searching Inject_js blocks in .zs files')
   const occurrences = collectOccurrences()
 

@@ -355,7 +355,19 @@ export function applyReversibleKvOptions(
   return { text, saved: nextSaved, changedKeys }
 }
 
-function loadOptionsState(): OptionsState {
+export function revertProfileOptions(
+  content: string,
+  saved: Record<string, string | null>,
+  separator: ':' | '=',
+): string {
+  let text = content
+  for (const [key, originalValue] of Object.entries(saved)) {
+    text = setKvOption(text, key, originalValue, separator).text
+  }
+  return text
+}
+
+export function loadOptionsState(): OptionsState {
   const statePath = existsSync(OPTIONS_STATE_FILE)
     ? OPTIONS_STATE_FILE
     : (existsSync(LEGACY_OPTIONS_STATE_FILE) ? LEGACY_OPTIONS_STATE_FILE : null)

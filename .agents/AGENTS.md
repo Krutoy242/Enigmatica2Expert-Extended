@@ -22,7 +22,7 @@ Format (`commit-msg` hook; types in `dev/hooks/commit-lint.mjs`):
 ## Server & Git
 - `pnpm server` — dedicated server (`~server/`) on this pack's mods/configs beside client (`reducer --server`, `reducer.config.yml`).
 - Never `git log -p minecraftinstance.json` (one huge line).
-- Never run blanket `git checkout -- config/` or `git restore config/` — clean-only (`config/relauncher.json`) and local (`config/loliasm.cfg`, `config/Universal Tweaks - Bugfixes.cfg`) filters (`git config --local --list | grep filter`) wipe dev settings.
+- Never run blanket `git checkout -- config/` or `git restore config/` — clean-only (`config/relauncher.json`) and local (`config/loliasm.cfg`, `config/Universal Tweaks - Bugfixes.cfg`, `config/forge_early.cfg`, `config/flare/flare.cfg`) filters (`git config --local --list | grep filter`) wipe dev settings.
 
 ## Launch Profiles
 

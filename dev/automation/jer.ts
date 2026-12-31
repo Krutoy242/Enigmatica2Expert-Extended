@@ -13,6 +13,7 @@ import picomatch from 'picomatch'
 import simplify from 'simplify-js'
 import { globSync } from 'tinyglobby'
 
+import { assessBootLog } from '../build/runtime_guard.js'
 import {
   config,
   escapeRegex,
@@ -399,6 +400,7 @@ Filter entries matching key=glob (multiple rules separated by &&)
       return { ok: true, entries }
     }
 
+    const bootCheck = assessBootLog()
     const droptHealth = readHealthyDroptLog('crafttweaker.log')
     const harvestcraftPath = 'config/harvestcraft.cfg'
     const harvestcraftCfg = existsSync(harvestcraftPath) ? config(harvestcraftPath) : undefined
@@ -408,7 +410,10 @@ Filter entries matching key=glob (multiple rules separated by &&)
       && HARVESTCRAFT_GARDENS.every(g => Array.isArray(harvestcraftData[g]) && harvestcraftData[g].length > 0)
     )
 
-    if (!droptHealth.ok) {
+    if (!bootCheck.isFullCleanBoot) {
+      consola.warn(`Skipping Block Drops rebuild: logs/debug.log is not a full clean boot (${bootCheck.reasons.join('; ')}). Keeping existing Block Drops entries.`)
+    }
+    else if (!droptHealth.ok) {
       consola.warn(`Skipping Block Drops rebuild: ${droptHealth.reason}. Keeping existing Block Drops entries.`)
     }
     else if (!hasAllGardens || !harvestcraftData) {

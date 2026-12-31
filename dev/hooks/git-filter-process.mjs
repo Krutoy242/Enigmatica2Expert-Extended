@@ -328,6 +328,18 @@ export function applyFilter(command, pathname, buf) {
     return Buffer.from(out, 'utf8')
   }
 
+  if (normalizedPath === 'config/forge_early.cfg') {
+    // Keep reducer's temporary patch-mod check bypass local: always store false in git.
+    const out = text.replace(/^([ \t]*B:DISABLE_PATCH_MOD_CHECK[ \t]*=[ \t]*)(?:true|false)/m, '$1false')
+    return Buffer.from(out, 'utf8')
+  }
+
+  if (normalizedPath === 'config/flare/flare.cfg') {
+    // Keep mc-profile's temporary Flare stage list local: always store empty S:stages in git.
+    const out = text.replace(/S:stages <[^>]*>/, 'S:stages <\n     >')
+    return Buffer.from(out, 'utf8')
+  }
+
   if (SERVERSIDE_CFG_PATHS.has(normalizedPath))
     return Buffer.from(text.replace(SERVERSIDE_CFG_RE, ''), 'utf8')
 

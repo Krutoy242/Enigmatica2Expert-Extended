@@ -8,6 +8,7 @@ config/tellme
 config/Extended item information.cfg
 config/satako.cfg
 config/Probe.cfg
+config/probezs.cfg
 config/advancementscreenshot.cfg
 config/sampler.ini
 
@@ -56,6 +57,8 @@ mods/infinityeditor-*
 mods/*packcompanion-*
 # Developer-only: owner's pathfinding mod, never ships
 mods/baritone-*
+mods/e2ee-agent*
+mods/**/*.disabled*
 /shaderpacks
 ComplementaryUnbound_*
 BSL_*

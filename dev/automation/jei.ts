@@ -10,6 +10,7 @@
 import { consola } from 'consola'
 import fse from 'fs-extra'
 
+import { assessBootLog, assessCraftTweakerLog, isFullTellmeItems, isFullTellmeModList } from '../build/runtime_guard.js'
 import { getPurged, getSubMetas, tellmeCSV } from '../lib/tellme.js'
 import {
   config,
@@ -29,6 +30,17 @@ interface ItemCsvItem {
 }
 
 export async function init() {
+  const bootCheck = assessBootLog()
+  if (!bootCheck.isFullCleanBoot) {
+    consola.warn(`Skipping JEI blacklist pruning: logs/debug.log is not a full clean boot (${bootCheck.reasons.join('; ')}).`)
+    return
+  }
+  const ctCheck = assessCraftTweakerLog()
+  if (!ctCheck.isHealthy) {
+    consola.warn(`Skipping JEI blacklist pruning: crafttweaker.log is unhealthy (${ctCheck.reasons.join('; ')}).`)
+    return
+  }
+
   consola.start('Get files')
   const jeiConfigPath = 'config/jei/itemBlacklist.cfg'
   const purged = new Set(Array.from(getPurged(), (s) => {
@@ -40,7 +52,15 @@ export async function init() {
   const pure: string[] = []
 
   const modList = tellmeCSV<ModListItem>('mod-list')
+  if (!isFullTellmeModList(modList.length)) {
+    consola.warn(`Skipping JEI blacklist pruning: TellMe mod-list has only ${modList.length} mods (likely a reduced boot dump).`)
+    return
+  }
   const itemsCsv = tellmeCSV<ItemCsvItem>('items')
+  if (!isFullTellmeItems(itemsCsv)) {
+    consola.warn(`Skipping JEI blacklist pruning: TellMe items CSV is incomplete (${itemsCsv.length} rows).`)
+    return
+  }
   const definitions: Record<string, boolean> = Object.fromEntries(itemsCsv.map(o => [o['Registry name'], true]))
 
   const cfg = config(jeiConfigPath)
