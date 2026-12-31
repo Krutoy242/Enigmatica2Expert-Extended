@@ -156,6 +156,14 @@
     "name": "AE2 Stuff",
     "version": "0.7.0.4"
   },
+  "ae2wut-1.2.11.jar": {
+    "curseForgeHash": 1214114810,
+    "jarName": "ae2wut-1.2.11.jar",
+    "modId": "ae2wut",
+    "modrinthHash": "9df308981d528b6c3f6088b19a2b254fcf6e7230",
+    "name": "AE2UELWirelessUniversalTerminal",
+    "version": "1.2.11"
+  },
   "AEAdditions-1.12.2-1.3.8.jar": {
     "curseForgeHash": 2210904995,
     "jarName": "AEAdditions-1.12.2-1.3.8.jar",
@@ -793,14 +801,6 @@
     "name": "dan's Crafting Tweaks",
     "version": "9.0.1"
   },
-  "CraftPresence-2.7.1+1.12.2-forge.jar": {
-    "curseForgeHash": 4008639502,
-    "jarName": "CraftPresence-2.7.1+1.12.2-forge.jar",
-    "modId": "craftpresence",
-    "modrinthHash": "1c0955ade87d7f340a0b00eb5570ed42dd93019c",
-    "name": "CraftPresence",
-    "version": "2.7.1"
-  },
   "CraftTweaker2-1.12-4.1.20.718.jar": {
     "curseForgeHash": 4280987428,
     "jarName": "CraftTweaker2-1.12-4.1.20.718.jar",
@@ -944,14 +944,6 @@
     "modrinthHash": "ad8bc77d154402926f34065732b6532f1af4a935",
     "name": "Dynamic View Mod",
     "version": "1.3"
-  },
-  "e2ee-agent.jar": {
-    "curseForgeHash": 924108918,
-    "jarName": "e2ee-agent.jar",
-    "modId": "e2eeagent",
-    "modrinthHash": "48e4d36d4956c1836b0237a8ab32060588800c61",
-    "name": "E2EE Client Agent",
-    "version": "0.3.0"
   },
   "EmberRootZoo-1.12.2-1.3.10.jar": {
     "curseForgeHash": 4128688659,
@@ -1723,14 +1715,6 @@
     "modrinthHash": "ed95352b5c4a8dd72366cc25dc48e249cf5cbe2b",
     "name": "KleeSlabs",
     "version": "5.4.12"
-  },
-  "LagGoggles-1.12.2-5.9-140.jar": {
-    "curseForgeHash": 2547893980,
-    "jarName": "LagGoggles-1.12.2-5.9-140.jar",
-    "modId": "laggoggles",
-    "modrinthHash": "ef22439d92e38e4fc79df4ff95b2e8708f645db8",
-    "name": "LagGoggles",
-    "version": "1.12.2-5.9-140"
   },
   "lazy-ae2-1.12.2-1.1.26.jar": {
     "curseForgeHash": 726225296,
@@ -2716,14 +2700,6 @@
     "name": "Sledgehammer",
     "version": "1.12.2-2.0.26"
   },
-  "SmoothFont-mc1.12.2-2.1.4.jar": {
-    "curseForgeHash": 2412688842,
-    "jarName": "SmoothFont-mc1.12.2-2.1.4.jar",
-    "modId": "smoothfont",
-    "modrinthHash": "4c1c41c82f5868f8ae48b0303f619c65ba1218fe",
-    "name": "Smooth Font",
-    "version": "mc1.12.2-2.1.4"
-  },
   "solcarrot-1.12.2-1.8.4.jar": {
     "curseForgeHash": 1209216939,
     "jarName": "solcarrot-1.12.2-1.8.4.jar",
@@ -2868,13 +2844,13 @@
     "name": "Thaumic Additions",
     "version": "12.7.9"
   },
-  "thaumicapi-1.4.0.jar": {
-    "curseForgeHash": 1076593028,
-    "jarName": "thaumicapi-1.4.0.jar",
+  "thaumicapi-1.4.1.jar": {
+    "curseForgeHash": 456849451,
+    "jarName": "thaumicapi-1.4.1.jar",
     "modId": "thaumicapi",
-    "modrinthHash": "8f398ceccc294ac8fd8b799610afacc8d3559d6e",
+    "modrinthHash": "d2107acc51b1cce5a7aadfac5b949f4bf3039c77",
     "name": "ThaumicAPI",
-    "version": "1.4.0"
+    "version": "1.4.1"
   },
   "ThaumicAugmentation-1.12.2-2.1.14.jar": {
     "curseForgeHash": 965509518,
@@ -2971,11 +2947,6 @@
     "modrinthHash": "7ce041644716f20cf07eddb710f7caf32d0d31a2",
     "name": "Thermal Logistics",
     "version": "0.3-43"
-  },
-  "TickCentral-3.2.jar": {
-    "curseForgeHash": 790351058,
-    "jarName": "TickCentral-3.2.jar",
-    "modrinthHash": "79bcdbd58175111c7541a08e8d512ba6bf6ceb93"
   },
   "TickrateChanger-1.0.14.jar": {
     "curseForgeHash": 4108064359,
